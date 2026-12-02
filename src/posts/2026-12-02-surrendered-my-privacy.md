@@ -2,6 +2,7 @@
 title: "Fuck it: how I surrendered all my privacy to agents"
 date: 2026-12-02
 draft: false
+image: img/og/surrendered-my-privacy.png
 ---
 
 I have, erm, failures in executive function. Schedules and good habits are hard to keep up for more than a few days. Inspiration comes in hard and inevitably wanes.

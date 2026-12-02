@@ -215,6 +215,7 @@ export default function (config) {
   config.addGlobalData("cssVersion", () =>
     crypto.createHash("sha1").update(fs.readFileSync("src/css/style.css")).digest("hex").slice(0, 10));
   config.addPassthroughCopy("src/audio");
+  config.addPassthroughCopy("src/img/og");
   config.addTemplateFormats("svg");
   config.addExtension("svg", {
     outputFileExtension: "svg",
