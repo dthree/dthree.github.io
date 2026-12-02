@@ -396,23 +396,54 @@ results = [("Quiet Mac pop-up", "You’ll ignore it, quietly."),
            ("Phone push", "Face-down. Buzzes anyway."),
            ("Silent phone push", "Knows when to shut up.")]
 for i, (x, (title, sub)) in enumerate(zip(D, results)):
-    body.append(f'<path class="rtp rt{i}" d="M{x} {Y-HH-4} L{x} 86" fill="none" stroke-width="1.6" stroke-linecap="round" marker-end="url(#{k}-a)"/>')
-    body.append(lbl(x + 8, 112, "YES", "start"))
-    body.append(f'<rect class="rtc rt{i}" x="{x-80}" y="22" width="160" height="58" rx="11" stroke-width="1.2"/>'
+    body.append(f'<g class="rt-g g{i}">'
+                f'<path class="rtp" d="M{x} {Y-HH-4} L{x} 86" fill="none" stroke-width="1.6" stroke-linecap="round" marker-end="url(#{k}-a)"/>'
+                + lbl(x + 8, 112, "YES", "start") +
+                f'<rect class="rtc" x="{x-80}" y="22" width="160" height="58" rx="11" stroke-width="1.2"/>'
                 f'<text x="{x}" y="45" text-anchor="middle" font-size="12.5" font-weight="700" class="d-txt">{title}</text>'
-                f'<text x="{x}" y="63" text-anchor="middle" font-size="10.5" class="d-muted">{xesc(sub)}</text>')
+                f'<text x="{x}" y="63" text-anchor="middle" font-size="10.5" class="d-muted">{xesc(sub)}</text></g>')
 FX, FY, FW, FH = 660, 126, 200, 88
-body.append(f'<rect class="rtc rt3" x="{FX}" y="{FY}" width="{FW}" height="{FH}" rx="12" stroke-width="1.2"/>'
-            f'<g transform="translate({FX+14} {FY+12}) scale(.62)" fill="none" class="d-ink" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h5l7 6V6l-7 6z"/><path d="M21 11a6 6 0 0 1 0 10M25 7a11 11 0 0 1 0 18"/></g>'
+body.append(f'<g class="rt-g g3"><rect class="rtc" x="{FX}" y="{FY}" width="{FW}" height="{FH}" rx="12" stroke-width="1.2"/>'
+            f'<g transform="translate({FX+14} {FY+12}) scale(.62)" fill="none" class="d-ink" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8h5l7 6V6l-7 6z"/>'
+            f'<path class="spk s1" d="M21 11a6 6 0 0 1 0 10"/><path class="spk s2" d="M25 7a11 11 0 0 1 0 18"/></g>'
             f'<text x="{FX+40}" y="{FY+25}" font-size="13" font-weight="700" class="d-txt">Says it out loud</text>'
-            f'<text x="{FX+40}" y="{FY+41}" font-size="10.5" class="d-muted">in the room that heard you</text>')
-body.append(f'<text x="{FX+40}" y="{FY+70}" font-size="13" font-weight="700" class="d-txt">\u201cCoffee\u2019s on.\u201d</text>')
-extra = (f".{k} .rtc{{fill:#f4f1ea;stroke:#e6e2da;animation:rtc 8s infinite}}.{k} .rtp{{stroke:#74706a;animation:rtp 8s infinite}}"
-         + "".join(f".{k} .rt{i}{{animation-delay:{i*2}s}}" for i in range(4))
-         + f"@keyframes rtc{{0%,22%{{stroke:#b4532a}}27%,100%{{stroke:#e6e2da}}}}@keyframes rtp{{0%,22%{{stroke:#b4532a}}27%,100%{{stroke:#74706a}}}}"
-         f"@media (prefers-color-scheme:dark){{.{k} .rtc{{fill:#1f1d1b;stroke:#2c2a27}}.{k} .rtp{{stroke:#96918a}}"
-         f"@keyframes rtc{{0%,22%{{stroke:#e08a5c}}27%,100%{{stroke:#2c2a27}}}}@keyframes rtp{{0%,22%{{stroke:#e08a5c}}27%,100%{{stroke:#96918a}}}}}}"
-         f"@media (prefers-reduced-motion:reduce){{.{k} .rtc,.{k} .rtp{{animation:none}}}}")
+            f'<text x="{FX+40}" y="{FY+41}" font-size="10.5" class="d-muted">in the room that heard you</text>'
+            f'<text x="{FX+40}" y="{FY+70}" font-size="13" font-weight="700" class="d-txt">“Coffee’s on.”</text></g>')
+
+WAVE = '<path d="M-6 0v0M-3 -3v6M0 -6v12M3 -3v6M6 0v0" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round"/>'
+def lines(x, y, rows, size=13, step=18, fill="#f5f5f7", weight=500):
+    return "".join(f'<text x="{x}" y="{y + n*step}" font-size="{size}" font-weight="{weight}" fill="{fill}">{xesc(r)}</text>' for n, r in enumerate(rows))
+# 0: the Jarvis pop-up on the Mac
+px, py, pw, ph = 40, 94, 340, 116
+pop0 = (f'<g class="rt-pop p0"><rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="14" fill="#1f1f21" stroke="rgba(255,255,255,.16)" stroke-width="1"/>'
+        f'<defs><linearGradient id="{k}-jv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b6670"/><stop offset="1" stop-color="#1e3a41"/></linearGradient></defs>'
+        f'<rect x="{px+16}" y="{py+14}" width="26" height="26" rx="6.5" fill="url(#{k}-jv)"/><g transform="translate({px+29} {py+27})">{WAVE}</g>'
+        f'<text x="{px+52}" y="{py+32}" font-size="13.5" font-weight="600" fill="#a1a1a6">Jarvis</text>'
+        f'<g fill="none" stroke="#8e8e93" stroke-width="1.3" stroke-linejoin="round"><rect x="{px+pw-62}" y="{py+18}" width="11" height="13" rx="2"/><path d="M{px+pw-58} {py+18}v-2.5a1.5 1.5 0 0 1 1.5-1.5h7a1.5 1.5 0 0 1 1.5 1.5v10a1.5 1.5 0 0 1-1.5 1.5h-2.5"/>'
+        f'<path d="M{px+pw-28} {py+20}l10 10M{px+pw-18} {py+20}l-10 10" stroke-linecap="round" stroke-width="1.5"/></g>'
+        + lines(px + 16, py + 62, ["You've opened the investor update 6 times", "since lunch and typed zero words. Write one", "ugly sentence. I'll allow ugly."]) + '</g>')
+# 1: a phone push notification
+qx, qy, qw, qh = 212, 94, 326, 78
+pop1 = (f'<g class="rt-pop p1"><rect x="{qx}" y="{qy}" width="{qw}" height="{qh}" rx="18" fill="rgba(36,36,38,.97)" stroke="rgba(255,255,255,.14)" stroke-width="1"/>'
+        f'<rect x="{qx+12}" y="{qy+14}" width="30" height="30" rx="7.5" class="d-acc"/><g transform="translate({qx+27} {qy+29})">{WAVE}</g>'
+        f'<text x="{qx+52}" y="{qy+25}" font-size="10" font-weight="700" letter-spacing=".05em" fill="rgba(245,245,247,.6)">JARVIS</text>'
+        f'<text x="{qx+qw-14}" y="{qy+25}" text-anchor="end" font-size="10" fill="rgba(245,245,247,.6)">now</text>'
+        + lines(qx + 52, qy + 44, ["38 minutes on Instagram. Your call with", "Sam starts in 2. Find pants."], size=12.5, step=17, weight=600) + '</g>')
+# 2: a message in the app's chat
+rx_, ry_, rw, rh = 395, 94, 310, 92
+pop2 = (f'<g class="rt-pop p2"><rect x="{rx_}" y="{ry_}" width="{rw}" height="{rh}" rx="16" fill="#1c1c1e" stroke="rgba(255,255,255,.14)" stroke-width="1"/>'
+        f'<rect x="{rx_+14}" y="{ry_+12}" width="46" height="20" rx="10" fill="#2c2c2e"/><text x="{rx_+37}" y="{ry_+26}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#f5f5f7">Chat</text>'
+        f'<text x="{rx_+70}" y="{ry_+26}" font-size="10.5" font-weight="600" fill="#8e8e93">Timeline</text>'
+        f'<rect x="{rx_+14}" y="{ry_+42}" width="{rw-40}" height="40" rx="14" fill="#2c2c2e"/>'
+        + lines(rx_ + 26, ry_ + 58, ["Not saying this out loud, you're with", "people: your fly's been down since lunch."], size=12, step=16) + '</g>')
+body += [pop0, pop1, pop2]
+extra = (f".{k} .rt-g{{cursor:default}}.{k} .rtc{{fill:#f4f1ea;stroke:#e6e2da;transition:stroke .15s}}.{k} .rtp{{stroke:#74706a;transition:stroke .15s}}"
+         f".{k} .rt-g:hover .rtc{{stroke:#b4532a}}.{k} .rt-g:hover .rtp{{stroke:#b4532a}}"
+         f".{k} .rt-pop{{opacity:0;transform:translateY(6px);transition:opacity .18s ease,transform .22s cubic-bezier(.3,1.3,.5,1);pointer-events:none;filter:drop-shadow(0 10px 24px rgba(0,0,0,.35))}}"
+         + "".join(f".{k}:has(.g{i}:hover) .p{i}{{opacity:1;transform:none}}" for i in range(3))
+         + f".{k} .g3:hover .spk{{animation:spk 1s ease-in-out infinite}}.{k} .g3:hover .s2{{animation-delay:.18s}}@keyframes spk{{0%,100%{{opacity:.25}}50%{{opacity:1}}}}"
+         f"@media (prefers-color-scheme:dark){{.{k} .rtc{{fill:#1f1d1b;stroke:#2c2a27}}.{k} .rtp{{stroke:#96918a}}.{k} .rt-g:hover .rtc,.{k} .rt-g:hover .rtp{{stroke:#e08a5c}}}}"
+         f"@media (prefers-reduced-motion:reduce){{.{k} .rt-pop{{transition:none}}.{k} .spk{{animation:none!important}}}}")
 finish(k, "\n".join(body), extra, [], "step8-routing.svg", vb="0 0 870 248")
 
 

@@ -102,6 +102,14 @@ const hoverSounds = `(${function () {
     });
   }
 
+  // the routing chart's "Says it out loud" card says it out loud
+  const loud = document.querySelector("svg.d9 .g3");
+  if (loud) {
+    const said = new Audio(new URL("../../audio/coffees-on.mp3", location.href));
+    said.preload = "auto";
+    loud.addEventListener("mouseenter", () => { said.currentTime = 0; said.play().catch(() => {}); });
+  }
+
   // the coffee keeps filling once started and only drains when the pointer leaves the diagram
   const panel = document.querySelector("svg.d7")?.closest("figure");
   const coffee = panel?.querySelector('.d-row[aria-label="Coffee machine"]');
