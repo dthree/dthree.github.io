@@ -1,0 +1,14 @@
+---
+layout: base.njk
+---
+<section class="intro">
+  <p>CTO and co-founder of MindCloud. I build things, mostly with agents now, and write about what happens when I do.</p>
+</section>
+<section class="posts">
+  {% for post in collections.posts %}
+  <a class="post-link" href="{{ page.url | root }}{{ post.url | replace('/', '', 1) }}">
+    <span class="title">{{ post.data.title }}</span>
+    <span class="date">{{ post.date | date }}{% if post.data.draft %} · draft{% endif %}</span>
+  </a>
+  {% endfor %}
+</section>
