@@ -285,8 +285,34 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
 /* notes to self while drafting: [TK ...] */
 .post .tk { color: var(--accent); font-family: var(--sans); font-size: 0.8em; }
 
+/* phones: diagrams keep a readable size and scroll sideways; taps trigger the hover states */
+@media (max-width: 40rem) {
+  .post .diagram {
+    width: calc(100vw - 1.5rem);
+    display: flex;
+    padding: 0.9rem 0.9rem;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .post .diagram::-webkit-scrollbar { display: none; }
+  .post .diagram > svg { flex: none; width: 700px; max-width: none; }
+  .post .chats { margin-left: -0.5rem; margin-right: -0.5rem; }
+  .post .chat { padding: 0.9rem; }
+}
+@media (hover: none) {
+  .post .diagram .d-row { cursor: pointer; }
+}
+
 @media (max-width: 34rem) {
   body { font-size: 18px; }
   .post header h1 { font-size: 1.75rem; }
+  .post h2 { margin-top: 4.5rem; font-size: 1.45rem; }
+  .post .chat { font-size: 15px; }
+  .post .chat p { max-width: 86%; }
+  header.site { padding-top: 1.75rem; padding-bottom: 2.5rem; }
+  .post-list .title { font-size: 1.3rem; }
   .post-link { flex-direction: column; gap: 0.2rem; }
 }

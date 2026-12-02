@@ -24,5 +24,12 @@
   <footer class="site">
     <span>© {{ "now" | year }} David Caccavella</span>
   </footer>
+  <script>
+    // opened straight from disk, folder links need their index.html (GitHub Pages serves it on its own)
+    if (location.protocol === "file:") document.querySelectorAll("a[href]").forEach((a) => {
+      const h = a.getAttribute("href");
+      if (!/^[a-z]+:/i.test(h) && !h.startsWith("#") && (h.endsWith("/") || h === ".")) a.setAttribute("href", h.replace(/\/?$/, "/") + "index.html");
+    });
+  </script>
 </body>
 </html>

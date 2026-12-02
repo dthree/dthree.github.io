@@ -194,6 +194,8 @@ const wiredEffects = `(${function () {
   });
 
   // leaving the diagram clears the calendar and marks everything as read
+  // touch screens never fire mouseleave: a tap anywhere outside the diagram counts as leaving it
+  document.addEventListener("touchstart", (e) => { if (!fig.contains(e.target)) fig.dispatchEvent(new MouseEvent("mouseleave")); }, { passive: true });
   fig.addEventListener("mouseleave", () => {
     clearInterval(calTimer); calTimer = null; heights = [];
     mailOn = false; clearTimeout(mailTimer); sent = 0; unread = 0;
