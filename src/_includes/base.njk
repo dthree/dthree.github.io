@@ -13,12 +13,16 @@
 <body>
   <header class="site">
     <a class="name" href="{{ page.url | root }}">David Caccavella</a>
+    <nav>
+      <a href="{{ page.url | root }}"{% if page.url == "/" %} aria-current="page"{% endif %}>Home</a>
+      <a href="{{ page.url | root }}about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>About</a>
+    </nav>
   </header>
   <main>
     {{ content | safe }}
   </main>
   <footer class="site">
-    <span>David Caccavella</span>
+    <span>© {{ "now" | year }} David Caccavella</span>
   </footer>
 </body>
 </html>

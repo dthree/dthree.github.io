@@ -235,6 +235,14 @@ export default function (config) {
     const depth = (url || "/").split("/").filter(Boolean).length;
     return depth ? "../".repeat(depth) : "./";
   });
+  config.addFilter("year", () => new Date().getFullYear());
+  // the post's first sentence, from its first paragraph
+  config.addFilter("excerpt", (html) => {
+    const p = (html || "").match(/<p>([\s\S]*?)<\/p>/);
+    const text = p ? p[1].replace(/<[^>]+>/g, "").trim() : "";
+    const first = text.match(/^.*?[.!?](\s|$)/);
+    return (first ? first[0] : text).trim();
+  });
   config.addFilter("date", (d) =>
     new Date(d).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" }));
   return { dir: { input: "src", output: "_site" }, markdownTemplateEngine: false };
