@@ -85,6 +85,9 @@ footer.site {
   color: var(--muted);
 }
 
+footer.site { display: flex; justify-content: space-between; align-items: baseline; }
+footer.site a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
+footer.site a:hover { color: var(--text); }
 footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; right: 1.25rem; border-top: 1px solid var(--rule); }
 
 /* home */
