@@ -31,6 +31,9 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+a { color: inherit; text-decoration-color: var(--muted); text-underline-offset: 0.15em; }
+a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+
 body {
   margin: 0;
   background: var(--bg);
@@ -102,7 +105,9 @@ footer.site {
 .about p { margin: 0 0 1.5rem; }
 .about a { color: var(--text); text-decoration-color: var(--muted); text-underline-offset: 0.15em; }
 .about a:hover { color: var(--accent); text-decoration-color: var(--accent); }
-.about .links { list-style: none; margin: 0; padding: 0; display: flex; gap: 1.4rem; font: 0.85rem var(--sans); }
+.about .links { list-style: none; margin: 2.5rem 0 0; padding: 0; font: 0.85rem var(--sans); border-top: 1px solid var(--rule); }
+.about .links li { display: flex; justify-content: space-between; align-items: baseline; padding: 0.75rem 0; border-bottom: 1px solid var(--rule); }
+.about .links span { color: var(--muted); font-size: 0.78rem; }
 
 .post-link {
   display: flex;

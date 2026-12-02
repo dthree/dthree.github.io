@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { addDiagramLinks } from "./diagram-links.mjs";
@@ -208,6 +209,9 @@ const wiredEffects = `(${function () {
 
 export default function (config) {
   config.addPassthroughCopy("src/css");
+  // a content hash on the stylesheet URL, so a deploy never serves new HTML with a cached old stylesheet
+  config.addGlobalData("cssVersion", () =>
+    crypto.createHash("sha1").update(fs.readFileSync("src/css/style.css")).digest("hex").slice(0, 10));
   config.addPassthroughCopy("src/audio");
   config.addTemplateFormats("svg");
   config.addExtension("svg", {
