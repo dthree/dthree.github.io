@@ -285,6 +285,8 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
 /* notes to self while drafting: [TK ...] */
 .post .tk { color: var(--accent); font-family: var(--sans); font-size: 0.8em; }
 
+.post .diagram .edge { display: none; }
+
 /* phones: diagrams keep a readable size and scroll sideways; taps trigger the hover states */
 @media (max-width: 40rem) {
   .post .diagram {
@@ -298,7 +300,26 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
     scrollbar-width: none;
   }
   .post .diagram::-webkit-scrollbar { display: none; }
+  .post .diagram .edge { display: block; }
   .post .diagram > svg { flex: none; width: 700px; max-width: none; }
+  .post .diagram .edge { display: block; position: sticky; flex: none; width: 0; z-index: 3; pointer-events: none; }
+  .post .diagram .edge-l { left: 0; }
+  .post .diagram .edge-r { right: 0; }
+  .post .diagram .edge::before { content: ""; position: absolute; top: -0.9rem; bottom: -0.9rem; width: 56px; opacity: 0; transition: opacity 0.25s ease; }
+  .post .diagram .edge-l::before { left: -0.9rem; background: linear-gradient(to right, var(--panel), transparent); border-radius: 16px 0 0 16px; }
+  .post .diagram .edge-r::before { right: -0.9rem; background: linear-gradient(to left, var(--panel), transparent); border-radius: 0 16px 16px 0; }
+  .post .diagram.can-l .edge-l::before, .post .diagram.can-r .edge-r::before { opacity: 1; }
+  .post .diagram .edge-r i {
+    position: absolute; right: -0.2rem; top: 50%; width: 28px; height: 28px; margin-top: -14px; border-radius: 50%;
+    background: color-mix(in srgb, var(--text) 12%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    opacity: 0; transition: opacity 0.25s ease;
+  }
+  .post .diagram .edge-r i::after {
+    content: ""; position: absolute; left: 9px; top: 9.5px; width: 7px; height: 7px;
+    border-top: 2px solid var(--text); border-right: 2px solid var(--text); transform: rotate(45deg);
+  }
+  .post .diagram.can-r:not(.swiped) .edge-r i { opacity: 0.85; animation: nudge 1.6s ease-in-out infinite; }
+  @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
   .post .chats { margin-left: -0.5rem; margin-right: -0.5rem; }
   .post .chat { padding: 0.9rem; }
 }

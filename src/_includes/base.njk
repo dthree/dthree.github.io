@@ -25,6 +25,24 @@
     <span>© {{ "now" | year }} David Caccavella</span>
   </footer>
   <script>
+    // diagrams that scroll sideways on phones get edge fades and a swipe nudge
+    document.querySelectorAll("figure.diagram").forEach((fig) => {
+      const left = Object.assign(document.createElement("span"), { className: "edge edge-l" });
+      const right = Object.assign(document.createElement("span"), { className: "edge edge-r", innerHTML: "<i></i>" });
+      fig.prepend(left);
+      fig.append(right);
+      const update = () => {
+        const max = fig.scrollWidth - fig.clientWidth;
+        fig.classList.toggle("can-l", fig.scrollLeft > 4);
+        fig.classList.toggle("can-r", fig.scrollLeft < max - 4);
+        if (fig.scrollLeft > 4) fig.classList.add("swiped");
+      };
+      fig.addEventListener("scroll", update, { passive: true });
+      addEventListener("resize", update);
+      update();
+    });
+  </script>
+  <script>
     // opened straight from disk, folder links need their index.html (GitHub Pages serves it on its own)
     if (location.protocol === "file:") document.querySelectorAll("a[href]").forEach((a) => {
       const h = a.getAttribute("href");
