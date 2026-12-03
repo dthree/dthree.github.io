@@ -224,6 +224,8 @@ export default function (config) {
     crypto.createHash("sha1").update(fs.readFileSync("src/css/style.css")).digest("hex").slice(0, 10));
   config.addPassthroughCopy("src/audio");
   config.addPassthroughCopy("src/img/og");
+  // Tesla Fleet API: the app's public key, fetched by Tesla and by the car when pairing (lifelog/tesla.py)
+  config.addPassthroughCopy("src/.well-known");
   config.addTemplateFormats("svg");
   config.addExtension("svg", {
     outputFileExtension: "svg",
