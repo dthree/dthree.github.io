@@ -38,8 +38,8 @@
       flicker(1.5);
       return;
     }
-    if (now - last < 900) return;
-    if (Math.random() < 0.02 + 0.1 * p * p) { last = now; flicker(0.6 + p); }
+    if (now - last < 1100) return;
+    if (Math.random() < 0.016 + 0.08 * p * p) { last = now; flicker(0.5 + p); }
   }, { passive: true });
 })();
 </script>
@@ -92,9 +92,13 @@
       .then(function () { if (!ctx || ctx.state === 'running') fadeIn(); else wait(); })
       .catch(wait);
   }
-  // "you need to listen to us…": once, when the reader scrolls down into the last ~30px.
-  // Loading the page already at the bottom doesn't count; scrolling back up re-arms it.
-  var ended = false, endArmed = false;
+  // "you need to listen to us…": once ever per reader (remembered in localStorage), when they scroll
+  // down into the last ~30px. Loading the page already at the bottom doesn't count; scrolling back up re-arms it.
+  var endKey = 'played:' + location.pathname + ':end';
+  function seen(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } }
+  function remember(k) { try { localStorage.setItem(k, '1'); } catch (e) {} }
+  var ended = seen(endKey), endArmed = false;
+  endv.addEventListener('playing', function () { remember(endKey); });
   function maxY() { return document.documentElement.scrollHeight - innerHeight; }
   var settleEnd = function () { setTimeout(function () { endArmed = scrollY < maxY() - 30; }, 300); };
   document.readyState === 'complete' ? settleEnd() : addEventListener('load', settleEnd);

@@ -217,7 +217,8 @@ const wiredEffects = `(${function () {
   });
 }})();`;
 
-// A post with `scrollAudio:` in its front matter plays that file once, a second into the reader's scrolling.
+// A post with `scrollAudio:` in its front matter plays that file once ever per reader (remembered in
+// localStorage), a second into the reader's scrolling.
 // The quiet level is baked into the file (iOS ignores element volume). Browsers refuse sound until the reader
 // clicks, taps or presses a key on the page, and a trackpad or wheel scroll doesn't count; if refused, it plays
 // on their next click, tap or key instead.
@@ -231,7 +232,10 @@ const scrollAudio = `(${function () {
   };
   // plays only when the reader scrolls down from the very top (0 → ~20px). A reload that restores
   // the page further down doesn't count; scrolling back to the top re-arms it.
-  let armed = false, played = false;
+  const key = `played:${location.pathname}:scroll-audio`;
+  let played = false, armed = false;
+  try { played = localStorage.getItem(key) === "1"; } catch {}
+  voice.addEventListener("playing", () => { try { localStorage.setItem(key, "1"); } catch {} });
   const settle = () => setTimeout(() => { armed = scrollY < 5; }, 300);
   document.readyState === "complete" ? settle() : addEventListener("load", settle);
   addEventListener("scroll", () => {
