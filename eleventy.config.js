@@ -217,8 +217,45 @@ const wiredEffects = `(${function () {
   });
 }})();`;
 
+// A post with `scrollAudio:` in its front matter plays that file once, a second into the reader's scrolling.
+// The quiet level is baked into the file (iOS ignores element volume). Browsers refuse sound until the reader
+// clicks, taps or presses a key on the page, and a trackpad or wheel scroll doesn't count; if refused, it plays
+// on their next click, tap or key instead.
+const scrollAudio = `(${function () {
+  const voice = document.querySelector("audio.scroll-audio");
+  if (!voice) return;
+  const gestures = ["pointerdown", "keydown", "touchend"];
+  const onGesture = () => {
+    gestures.forEach((g) => removeEventListener(g, onGesture, true));
+    voice.play().catch(() => {});
+  };
+  // plays only when the reader scrolls down from the very top (0 → ~20px). A reload that restores
+  // the page further down doesn't count; scrolling back to the top re-arms it.
+  let armed = false, played = false;
+  const settle = () => setTimeout(() => { armed = scrollY < 5; }, 300);
+  document.readyState === "complete" ? settle() : addEventListener("load", settle);
+  addEventListener("scroll", () => {
+    if (played) return;
+    if (scrollY < 5) { armed = true; return; }
+    if (armed && scrollY >= 2) {
+      played = true;
+      dispatchEvent(new Event("hello:start"));
+      voice.play().catch(() => gestures.forEach((g) => addEventListener(g, onGesture, true)));
+    }
+  }, { passive: true });
+}})();`;
+
 export default function (config) {
+  config.addGlobalData("scrollAudioScript", () => scrollAudio);
+  // a content hash for a file under src/, so a re-rendered asset is never served stale from cache
+  config.addFilter("fileVersion", (file) =>
+    crypto.createHash("sha1").update(fs.readFileSync(path.join("src", file))).digest("hex").slice(0, 10));
   config.addPassthroughCopy("src/css");
+  config.addPassthroughCopy("src/ledger");
+  config.addPassthroughCopy("src/commonpedia");
+  config.addPassthroughCopy("src/northbridge-times");
+  config.addPassthroughCopy("src/status");
+  config.addPassthroughCopy("src/notes");
   // a content hash on the stylesheet URL, so a deploy never serves new HTML with a cached old stylesheet
   config.addGlobalData("cssVersion", () =>
     crypto.createHash("sha1").update(fs.readFileSync("src/css/style.css")).digest("hex").slice(0, 10));

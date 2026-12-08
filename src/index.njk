@@ -9,7 +9,7 @@ layout: base.njk
       <a href="{{ page.url | root }}{{ post.url | replace('/', '', 1) }}">
         <time>{{ post.date | date }}</time>
         <span class="title">{{ post.data.title }}</span>
-        <span class="excerpt">{{ post.content | excerpt }}</span>
+        <span class="excerpt">{{ post.data.description or (post.content | excerpt) }}</span>
       </a>
     </li>
     {% endfor %}
