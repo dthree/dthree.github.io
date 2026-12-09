@@ -34,6 +34,10 @@
   <header class="site">
     <a class="name" href="{{ page.url | root }}">David Caccavella</a>
     <nav>
+      {% if outage or scrollAudio %}<button class="sound" type="button" aria-label="Mute sound" aria-pressed="false">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
+      </button>{% endif %}
       <a href="{{ page.url | root }}"{% if page.url == "/" %} aria-current="page"{% endif %}>Home</a>
       <a href="{{ page.url | root }}about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>About</a>
     </nav>
@@ -45,6 +49,26 @@
     <span>© {{ "now" | year }} David Caccavella</span>
     <a href="https://x.com/heydthree">@heydthree</a>
   </footer>
+  {% if outage or scrollAudio %}<script>
+    // sound toggle: mutes every audio on the page and remembers the choice for this reader
+    (() => {
+      const btn = document.querySelector("header.site .sound");
+      const set = (muted) => {
+        btn.setAttribute("aria-pressed", muted);
+        btn.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+        document.querySelectorAll("audio").forEach((a) => { a.muted = muted; });
+        dispatchEvent(new CustomEvent("sound:mute", { detail: muted }));
+      };
+      let muted = false;
+      try { muted = localStorage.getItem("sound:muted") === "1"; } catch {}
+      set(muted);
+      btn.addEventListener("click", () => {
+        muted = !muted;
+        try { localStorage.setItem("sound:muted", muted ? "1" : "0"); } catch {}
+        set(muted);
+      });
+    })();
+  </script>{% endif %}
   <script>
     // diagrams that scroll sideways on phones get edge fades and a swipe nudge
     document.querySelectorAll("figure.diagram").forEach((fig) => {

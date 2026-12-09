@@ -84,12 +84,14 @@
     else stat.volume = target;
     setTimeout(drift, 2500 + Math.random() * 4500);
   }
+  // the header's sound toggle: the hum and static run through Web Audio, so suspend the graph too
+  addEventListener('sound:mute', function (e) { if (ctx && ambOn) { if (e.detail) ctx.suspend(); else ctx.resume(); } });
   function onGesture() { gestures.forEach(function (g) { removeEventListener(g, onGesture, true); }); waiting = false; startAmb(); }
   function wait() { if (waiting) return; waiting = true; gestures.forEach(function (g) { addEventListener(g, onGesture, true); }); }
   function startAmb() {
     if (ambOn) return; setup();
     Promise.all([amb.play(), stat.play(), ctx ? ctx.resume() : Promise.resolve()])
-      .then(function () { if (!ctx || ctx.state === 'running') fadeIn(); else wait(); })
+      .then(function () { if (!ctx || ctx.state === 'running') { fadeIn(); if (ctx && amb.muted) ctx.suspend(); } else wait(); })
       .catch(wait);
   }
   // "you need to listen to us…": once ever per reader (remembered in localStorage), when they scroll

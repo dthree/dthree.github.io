@@ -70,6 +70,11 @@ header.site nav { display: flex; gap: 1.4rem; }
 header.site nav a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
 header.site nav a:hover { color: var(--text); }
 header.site nav a[aria-current="page"] { color: var(--text); }
+header.site nav .sound { appearance: none; background: none; border: 0; padding: 8px; margin: -8px; color: var(--muted); cursor: pointer; align-self: center; display: inline-flex; transition: color 0.15s; }
+header.site nav .sound:hover { color: var(--text); }
+header.site nav .sound svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+header.site nav .sound svg path:first-child { fill: currentColor; stroke-width: 1.2; }
+header.site nav .sound[aria-pressed="true"] .on, header.site nav .sound[aria-pressed="false"] .off { display: none; }
 
 body { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 body > main { flex: 1 0 auto; width: 100%; }
