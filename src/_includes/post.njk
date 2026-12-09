@@ -5,7 +5,7 @@ layout: base.njk
   <header>
     <h1>{{ title }}</h1>
     {% if subtitle %}<p class="subtitle">{{ subtitle }}</p>{% endif %}
-    <p class="meta">{{ page.date | date }}{% if draft %} · <span class="draft">draft</span>{% endif %}</p>
+    <p class="meta">{{ (storyDate or page.date) | date }}{% if draft %} · <span class="draft">draft</span>{% endif %}</p>
   </header>
   {{ content | safe }}
 </article>

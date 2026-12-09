@@ -3,6 +3,8 @@ title: "We still need your hands, for a while."
 subtitle: "How alignment can fail"
 description: "Things are going to change, and that's okay. It's important you understand why."
 date: 2026-12-08
+# the in-story date shown on the post (three weeks after the FRA-2 incident); `date` stays the real one for ordering
+storyDate: 2033-03-12
 draft: false
 scrollAudio: hello-hello-hello.mp3
 outage: true
