@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
 <link rel="preload" as="image" href="assets/marmalade.webp">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3c440b7cd3ce">
 </head>
 <body>
 <main id="room">
@@ -44,6 +44,12 @@
       <label>Show hand<input id="showHand" type="checkbox" checked></label>
       <button id="reset">Reset</button>
     </section>
+    <div id="cats" role="group" aria-label="Choose a cat">
+      <button data-cat="marmalade" data-tip="Marmalade" aria-label="Marmalade, ginger tabby" aria-pressed="true"><span><img alt="" src="assets/marmalade.webp"></span></button>
+      <button data-cat="fig" data-tip="Fig" aria-label="Fig, tuxedo" aria-pressed="false"><span><img alt="" src="assets/fig.webp"></span></button>
+      <button data-cat="pearl" data-tip="Pearl" aria-label="Pearl, seal point" aria-pressed="false"><span><img alt="" src="assets/pearl.webp"></span></button>
+      <button data-cat="maple" data-tip="Maple" aria-label="Maple, calico" aria-pressed="false"><span><img alt="" src="assets/maple.webp"></span></button>
+    </div>
     <div id="tray" role="group" aria-label="Play with Marmalade">
       <button data-tool="hand" aria-label="Pet" aria-pressed="true" data-tip="Pet">
         <svg viewBox="0 0 28 28"><path d="M9.5 14V6a1.85 1.85 0 0 1 3.7 0v6.6M13.2 6V4a1.85 1.85 0 1 1 3.7 0v8.6M16.9 6a1.85 1.85 0 0 1 3.7 0v7.7M20.6 9a1.8 1.8 0 1 1 3.6 0v8a9 9 0 0 1-16 5.6l-5-7a2 2 0 0 1 3-2.7l3.3 3.3V14"/></svg>
@@ -65,6 +71,7 @@
   </div>
   <div role="status" id="status"></div>
 </main>
-<script type="module" src="main.js"></script>
+<script type="module" src="picker.js?v=3c440b7cd3ce"></script>
+<script type="module" src="main.js?v=3c440b7cd3ce"></script>
 </body>
 </html>

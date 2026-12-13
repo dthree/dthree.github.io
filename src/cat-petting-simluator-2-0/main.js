@@ -1,6 +1,6 @@
-import {renderer} from './coat.js'
-import {Sound} from './sound.js'
-import {atmosphere} from './dream.js'
+import {renderer} from './coat.js?v=3c440b7cd3ce'
+import {Sound} from './sound.js?v=3c440b7cd3ce'
+import {atmosphere} from './dream.js?v=3c440b7cd3ce'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -11,12 +11,12 @@ const {sin,cos,hypot,exp}=Math
 const s={reach:0,pressure:0,curl:0,wrist:0,turn:0,nip:0,sniff:0,zoom:0,x:-500,y:-500,vx:0,vy:0,tool:'hand',time:0,night:0,breath:0,purr:0,
   rump:0,chin:0,bliss:0,patience:0,arch:0,earL:0,earR:0,pawL:0,pawR:0,lean:0,raise:0,nose:0,alert:0,tilt:0,
   lookX:0,lookY:0,path:Array.from({length:101},()=>({x:0,y:0})),ribbon:new Float32Array(808),
-  tailLift:0,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
+  catId:0,elbow:.52,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
 const reduced=()=>motion.matches
 const shadow=$('shadow').getContext('2d'), sky=air.getContext('2d')
 let render,mask,handle,last=0,beat=0,lastPet=-20,earTime=-5,earSide=1,
     boop=-4,tailTime=-4,swat=-2,swatSide=0,tailGrip=-1,keyboard='',keyTime=0,
-    pointer=null,started=false,awake=false,full=false,angle=0,tipX=0,tipY=0
+    pointer=null,started=false,full=false,angle=0,tipX=0,tipY=0
 const preloaded=['marmalade','tail','gaze','reach','brush','feather','nip'].map(name=>{
   const img=new Image();img.src='assets/'+name+'.webp';return img
 })
@@ -29,6 +29,40 @@ function load(){
   mask=c.getImageData(0,0,384,256).data
   resize();run()
 }
+const cats=['marmalade','fig','pearl','maple']
+const names=['Marmalade','Fig','Pearl','Maple']
+const stageLabel=stage.getAttribute('aria-label').replace('ginger ','')
+let choice=0
+window.addEventListener('choosecat',async ({detail:name})=>{
+  const id=cats.indexOf(name)
+  if(id<0)return
+  const request=++choice
+  try{
+    const cat=document.querySelector('[data-cat="'+name+'"] img')
+    const gaze=new Image()
+    gaze.src='assets/'+(id?name+'-':'')+'gaze.webp'
+    await Promise.all([cat.decode(),gaze.decode()])
+    if(request!==choice)return
+    const c=document.createElement('canvas')
+    c.width=384;c.height=256
+    const ctx=c.getContext('2d')
+    ctx.drawImage(cat,0,0,384,256)
+    mask=ctx.getImageData(0,0,384,256).data
+    s.cat=cat;s.gaze=gaze;s.catId=id
+    s.trust=s.dream=s.purr=s.patience=s.alert=0
+    nearNose=false;nipTime=boop=lastPet=-20
+    earTime=s.time;tailTime=s.time
+    stage.setAttribute('aria-label',stageLabel.replace('Marmalade',names[id]))
+    $('tray').setAttribute('aria-label','Play with '+names[id])
+    started=false;tool('hand')
+    $('status').textContent=''
+    stage.focus({preventScroll:true})
+  }catch(error){
+    if(request!==choice)return
+    for(const b of document.querySelectorAll('[data-cat]'))b.setAttribute('aria-pressed',b.dataset.cat===cats[s.catId])
+    $('status').textContent='Couldn’t load '+names[id]+'. Please try again.'
+  }
+})
 Promise.all(preloaded.slice(0,4).map(img=>img.decode())).then(load).catch(e=>{
   console.error(e);$('status').textContent='Marmalade couldn’t load. Refresh to try again.'
 })
@@ -39,7 +73,7 @@ function layout(){
   const w=s.width,h=s.height,short=h<540
   const margin=clamp(w*.026,15,42)
   const top=short?22:Math.min(96,margin+51),bottom=short?67:margin+79
-  const area=h-top-bottom
+  const area=h-top-bottom-(w<520&&h>490?58:0)
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
@@ -148,7 +182,7 @@ function tool(name){
   prop.className=name;closePanel()
   if(started&&name!=='nip')return
   started=false
-  $('hint').firstChild.textContent=({hand:'Pet Marmalade',brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
+  $('hint').firstChild.textContent=({hand:'Pet '+names[s.catId],brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
   layout()
 }
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool(b.dataset.tool);stage.focus({preventScroll:true})}
@@ -260,7 +294,10 @@ function move(dt){
   // Hover is a real stroke. A click digs the fingers in for a scritch.
   ease('pressure',s.contact?(hover?.51:1):0,18)
   ease('reach',down?1:0,down?15:11)
-  ease('turn',s.width/s.height<.72?-.47:clamp((x-890)*.00048,-.58,.47),8)
+  ease('turn',s.width/s.height<.72?-.57:clamp((x-1170)*.00053,-.65,.39),8)
+  // Reach across the body from the right. A long reach straightens the elbow.
+  const distance=(s.height-tipY)/s.scale
+  ease('elbow',s.width/s.height<.72?.31:.48+.49*clamp((1740-distance)/780)+.12*sin(s.turn*3),7)
   ease('wrist',clamp(s.vx*.00015,-.36,.36)+(s.width/s.height<.72?.21:s.turn*.42),12)
   ease('curl',s.contact?(hover?.23:.47)+.24*clamp(-s.vy/650):.12,16)
   s.fingers=k*s.pressure*(hover?.16:.44)
@@ -322,7 +359,7 @@ function move(dt){
   ease('dream',s.trust>=.94||s.dream>.1&&s.trust>.35?1:0,1.25)
   s.alert*=1-.98*k*Math.max(0,1-Math.abs((t%4.87)-3.78)/.15)
   tail(dt)
-  s.nipAge=since
+
   const show=down&&tool!=='hand'
   prop.hidden=!show;stage.classList.toggle('busy',show||down&&s.visible)
   if(show){
@@ -343,13 +380,13 @@ function cast(){
     g.addColorStop(0,'rgba(47,19,3,'+darkness+')');g.addColorStop(.6,'rgba(51,21,6,'+darkness*.72+')');g.addColorStop(1,'rgba(55,20,3,0)')
     c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
   }
-  pool(877,702,984,357,-.14,.55)
-  pool(694,824,792,158,-.17,.85)
-  pool(838,877,576,76,-.17,.82)
-  pool(348,853,378,185,.06,.78)
+  pool(858,672,887,320,-.14,.31)
+  pool(707,823,747,124,-.17,.42)
+  pool(843,855,568,55,-.17,.54)
+  pool(348,853,353,151,.06,.52)
   pool(264-20*s.pawL,958+45*s.pawL,115,45,.16,.79)
   pool(433,972+45*s.pawR,122,46,-.13,.8)
-  for(let i=17;i<101;i+=4){const p=s.path[i];pool(p.x+7,p.y+51,125,94,0,.42)}
+  for(let i=17;i<101;i+=4){const p=s.path[i];pool(p.x+3,p.y+43,114,79,0,.26)}
   c.restore()
 }
 function frame(ms){

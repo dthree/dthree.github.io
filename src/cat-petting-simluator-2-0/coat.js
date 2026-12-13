@@ -1,3 +1,4 @@
+import {tailColor} from './tails.js?v=3c440b7cd3ce'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -143,6 +144,7 @@ uniform vec4 view;
 uniform vec4 palm;
 uniform vec4 curl;
 uniform vec4 light;
+uniform float elbow;
 out vec2 uv;
 out float shade;
 vec2 rotate(vec2 p,float a){return mat2(cos(a),sin(a),-sin(a),cos(a))*p;}
@@ -171,11 +173,24 @@ void main(){
  vec2 anchor=vec2(363.,539.);
  vec2 pad=vec2(357.,79.+curl.x*44.);
  vec2 rel=rotate(p-anchor,palm.w*wrist)-rotate(pad-anchor,palm.w);
- rel.y+=max(0.,p.y-850.)*light.z;
+ // A fixed forearm leads into an elbow, then the upper arm leaves
+ // the frame. Wrap the knit around an arc at the outside of the joint.
+ float d=p.y-1380.;
+ float arc=clamp(d+220.,0.,440.);
+ float k=elbow/440.;
+ float bend=arc*k;
+ vec2 tangent=vec2(-sin(bend),cos(bend));
+ vec2 curve=vec2((cos(bend)-1.)/k,sin(bend)/k);
+ float above=max(0.,d-220.);
+ float along=above*(1.+light.z);
+ rel+=curve+along*tangent-vec2(0.,arc+above);
+ float thickness=(p.x-360.)*(1.+.15*smoothstep(0.,420.,d));
+ rel+=rotate(vec2(thickness,0.),bend)-vec2(p.x-360.,0.);
+ float crease=exp(-pow(abs(d)*.006,2.))*smoothstep(-135.,179.,p.x-360.);
  vec2 pos=palm.xy+rotate(rel*scale,palm.z);
  float height=1.-curl.w*.68+smoothstep(150.,730.,p.y);
  pos+=light.x*vec2(17.,27.)*height;
- shade=1.-.19*raised+.06*sin(finger)*joint-.066*curl.w;
+ shade=1.-crease*(.10+.06*sin(d*.064))-.19*raised+.06*sin(finger)*joint-.066*curl.w;
  gl_Position=vec4(pos*view.xy+view.zw,0.,1.);
 }`
 const handFS=`#version 300 es
@@ -198,6 +213,8 @@ void main(){gl_Position=vec4(point.xy*view.xy+view.zw,0.,1.);uv=point.zw;}`
 const tailFS=`#version 300 es
 precision highp float;precision highp sampler2D;
 uniform sampler2D coat;
+uniform float coatId;
+${tailColor}
 in vec2 uv;
 out vec4 frag;
 void main(){
@@ -206,6 +223,7 @@ void main(){
  float bend=smoothstep(.22,.77,uv.x);
  c.rgb*=mix(.73,.90,bend)+bend*(uv.y-.5)*1.04;
  c.a*=smoothstep(0.,.014,uv.x)*(1.-smoothstep(.986,1.,uv.x));
+ c.rgb=tintTail(c.rgb,uv,coatId);
  frag=c;
 }`
 
@@ -326,7 +344,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    gl.useProgram(p)
    const u={}
-   for(let name of ['dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
+   for(let name of ['cast','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
    gl.uniform1i(u.wake,1);gl.uniform1i(u.gaze,2);gl.uniform1i(u.grain,3)
    return {p,u}
  }
@@ -342,12 +360,24 @@ export function renderer(canvas,cat,tail,gaze,hand){
    return t
  }
  const fingers=program(handVS,handFS)
+ const shadowFS=`#version 300 es
+ precision highp float;precision highp sampler2D;
+ uniform sampler2D coat;
+ in vec2 uv;
+ out vec4 frag;
+ void main(){
+   float tight=textureLod(coat,uv,4.1).a;
+   float diffuse=textureLod(coat,uv,5.55).a;
+   frag=vec4(.19,.085,.026,(tight*.49+diffuse*.26)*smoothstep(.28,.68,uv.y));
+ }`
+ const foot=program(skinVS,shadowFS),train=program(tailVS,shadowFS)
  const skin=program(skinVS,skinFS),plume=program(tailVS,tailFS)
  const arm=texture(hand)
- const coat=texture(cat),band=texture(tail)
+ let coat=texture(cat)
+ const band=texture(tail)
  gl.activeTexture(gl.TEXTURE3);texture(fibers())
  for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.REPEAT)
- gl.activeTexture(gl.TEXTURE2);texture(gaze);gl.activeTexture(gl.TEXTURE1);texture()
+ gl.activeTexture(gl.TEXTURE2);let eyes=texture(gaze);gl.activeTexture(gl.TEXTURE1);texture()
  gl.activeTexture(gl.TEXTURE0)
  const guides=new Guides()
  function buffer(data){
@@ -377,15 +407,22 @@ export function renderer(canvas,cat,tail,gaze,hand){
  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
  return (s,dt)=>{
    const {width:w,height:h}=s
+   if(s.cat&&cat!==s.cat){
+     gl.deleteTexture(coat);gl.deleteTexture(eyes)
+     gl.activeTexture(gl.TEXTURE2);eyes=texture(s.gaze)
+     gl.activeTexture(gl.TEXTURE0);coat=texture(s.cat);cat=s.cat
+     guides.cells.fill(0);guides.last=null
+   }
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.COLOR_BUFFER_BIT)
    guides.update(s,dt)
    gl.activeTexture(gl.TEXTURE1)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,86,0,gl.RGBA,gl.UNSIGNED_BYTE,guides.pixels)
    gl.activeTexture(gl.TEXTURE0)
-   function use({p,u},vertex,n,tex){
+   function use({p,u},vertex,n,tex,dx=0,dy=0){
      gl.useProgram(p)
-     gl.uniform4f(u.view,2*s.scale/w,-2*s.scale/h,2*s.left/w-1,1-2*s.top/h)
+     gl.uniform1f(u.coatId,s.catId);gl.uniform1f(u.elbow,s.elbow)
+     gl.uniform4f(u.view,2*s.scale/w,-2*s.scale/h,2*(s.left+dx*s.scale)/w-1,1-2*(s.top+dy*s.scale)/h)
      gl.uniform2f(u.response,s.rump,s.chin)
      gl.uniform4f(u.body,s.breath,s.arch,s.tilt,s.fluff)
      gl.uniform4f(u.limbs,s.earL,s.earR,s.pawL,s.pawR)
@@ -404,6 +441,11 @@ export function renderer(canvas,cat,tail,gaze,hand){
      ribbon[d++]=i/100;ribbon[d++]=t
    }
    gl.bufferData(gl.ARRAY_BUFFER,ribbon,gl.DYNAMIC_DRAW)
+   use(train,curve,4,band,5,9)
+   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
+   use(foot,mesh,2,coat,5,10)
+   gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
+   use(plume,curve,4,band)
    gl.drawElements(gl.TRIANGLES,40*72,gl.UNSIGNED_SHORT,0)
    use(skin,mesh,2,coat)
    gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
@@ -415,7 +457,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.uniform4f(u.palm,s.x,s.y+188*(1-s.reach),s.turn,s.wrist)
      gl.uniform4f(u.curl,s.curl,s.fingers,s.time,s.pressure)
      const level=Math.max(0,Math.log2(w/(canvas.width*s.scale*.78)))
-     const extra=Math.max(0,(h/s.scale-1270)/760)
+     const extra=Math.max(.35,(h/s.scale-1080)/340)
      for(const cast of [1,0]){
        gl.uniform4f(u.light,cast,s.reach,extra,level)
        gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
@@ -440,7 +482,7 @@ function simple(canvas,cat,tail,hand){
      }
    }
    drawTail(0,40)
-   c.drawImage(cat,s.lean*.4,s.raise*.4-s.breath*8,1536,1024+s.breath*8)
+   c.drawImage(s.cat||cat,s.lean*.4,s.raise*.4-s.breath*8,1536,1024+s.breath*8)
    drawTail(40,100)
    if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x,s.y);c.rotate(s.turn);c.drawImage(hand,-250,-66,500,1500);c.restore()}
  }
