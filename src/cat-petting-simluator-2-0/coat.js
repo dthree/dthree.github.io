@@ -1,4 +1,5 @@
-import {tailColor} from './tails.js?v=efe208d59f84'
+import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=c78b819af2dc'
+import {tailColor} from './tails.js?v=c78b819af2dc'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -11,7 +12,9 @@ uniform float night;
 const vec2 size=vec2(1536,1024);
 float bell(vec2 v){return exp(-dot(v,v));}
 vec2 project(vec2 p){return p*view.xy+view.zw;}
+${kittenRig}
 vec2 pose(vec2 p,vec3 comb){
+  if(trio)return kittenPose(p,comb);
   vec2 a=p-vec2(436.,586.);
   float face=1.-smoothstep(.58,1.18,length(a/vec2(477,355)));
   float chest=bell((p-vec2(926,427))/vec2(490,480));
@@ -118,6 +121,7 @@ vec3 fiber(vec2 p,vec3 natural,vec3 w){
  color+=vec3(1.,.83,.61)*(.065*lift+.042*abs(dot(w.xy,n)))*(.67+variation)*(1.-.62*albedo);
  return mix(natural,color,mask*smoothstep(.0,.23,energy));
 }
+${kittenEyes}
 vec3 peek(vec2 p,vec3 c){
   float left=1.-step(435.,p.x);
   vec2 center=mix(vec2(544.,578.),vec2(333.,571.),left);
@@ -154,7 +158,8 @@ vec3 peek(vec2 p,vec3 c){
 void main(){
  vec2 p=uv*vec2(1536,1024);
  vec4 c=texture(coat,uv,-.45);
- if(eyes.z>.01)c.rgb=peek(p,c.rgb);
+ if(trio)c.rgb=kittenPeek(p,c.rgb);
+ else if(eyes.z>.01)c.rgb=peek(p,c.rgb);
  c.rgb=fiber(p,c.rgb,brush);
  frag=c;
 }`
@@ -265,7 +270,7 @@ class Guides {
   // A pause matters as much as lifting the hand: mouse hover stays down.
   twitch(s,x,y,dx,dy,dt){
     const t=s.time
-    if(this.motion.matches||s.glare>.01||s.zoom>.01||(s.tool!=='hand'&&s.tool!=='brush')){
+    if(s.kittens||this.motion.matches||s.glare>.01||s.zoom>.01||(s.tool!=='hand'&&s.tool!=='brush')){
       this.sweep=this.wave=null
       return null
     }
@@ -292,12 +297,12 @@ class Guides {
     // Map the pads back onto the moving spine, rather than denting the
     // coat where the animal used to be before it leaned into the hand.
     let x=s.x,y=s.y
-    const face=Math.max(0,Math.min(1,(800-x)/240))
+    const face=s.kittens?0:Math.max(0,Math.min(1,(800-x)/240))
     x-=s.lean*face
     y-=s.raise*face
-    const lift=s.rump*Math.max(0,Math.min(1,(x-760)/570))
+    const lift=s.kittens?0:s.rump*Math.max(0,Math.min(1,(x-760)/570))
     x+=35*lift
-    y+=lift*(105+49*Math.sin(y*.003))+s.arch*16*(1-face)
+    y+=lift*(105+49*Math.sin(y*.003))+(s.kittens?0:s.arch*16*(1-face))
     const angle=tool==='hand'?s.turn+s.wrist:0,sn=Math.sin(angle),cs=Math.cos(angle)
     const brush=tool==='brush',speed=Math.hypot(vx,vy),len=Math.max(speed,395)
     const pull=brush?1.13:1.10, drag=brush?.74:.62
@@ -460,11 +465,12 @@ function furMap(cat) {
         dot+=dy*dy-dx*dx;cross-=2*dx*dy;total+=dx*dx+dy*dy
       }
     }
+    const kitten=coat==="kittens"?kittenFur(x,y):null
     const dx=x-435,dy=y-570
     const face=1-fade((x-640)/185)
     const angle=atan2(dy+75,dx)
     const back=.23+.8*fade((y-185)/460)-.62*fade((315-y)/170)
-    const rest=atan2(sin(angle)*face+sin(back)*(1-face),cos(angle)*face+cos(back)*(1-face))
+    const rest=kitten?.angle??atan2(sin(angle)*face+sin(back)*(1-face),cos(angle)*face+cos(back)*(1-face))
     const weight=total*.38+800
     const theta=.5*atan2(cross+sin(2*rest)*weight,dot+cos(2*rest)*weight)
     const sign=cos(rest-theta)>=0?1:-1
@@ -472,7 +478,7 @@ function furMap(cat) {
     const ears=fade((hypot((Math.abs(dx)-234)/142,(y-336)/160)-.7)*2.5)
     const paws=1-fade((y-803)/85)*fade((605-x)/175)
     const whiskers=fade((hypot((Math.abs(dx)-210)/226,(y-739)/164)-.64)*2.44)
-    const length=min(whiskers,cheeks,.08+.92*ears,.14+.86*paws)
+    const length=kitten?.length??min(whiskers,cheeks,.08+.92*ears,.14+.86*paws)
     const index=(j*128+i)*4
     cells[index]=Math.round(128+127*sign*cos(theta))
     cells[index+1]=Math.round(128+127*sign*sin(theta))
@@ -574,7 +580,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    gl.linkProgram(p)
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    gl.useProgram(p)
-   const u={}
+   const u={trio:gl.getUniformLocation(p,'trio'),litter:gl.getUniformLocation(p,'litter[0]')}
    for(let name of ['bounds','cast','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
    gl.uniform1i(u.wake,1);gl.uniform1i(u.gaze,2);gl.uniform1i(u.grain,3)
    return {p,u}
@@ -646,6 +652,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
  return (s,dt)=>{
    const {width:w,height:h}=s
+   const litter=s.kittens?kittenFrame(s,dt):null
    if(s.hand&&s.hand!==hand){
      gl.activeTexture(gl.TEXTURE0)
      gl.deleteTexture(arm)
@@ -667,6 +674,8 @@ export function renderer(canvas,cat,tail,gaze,hand){
    gl.activeTexture(gl.TEXTURE0)
    function use({p,u},vertex,n,tex,dx=0,dy=0){
      gl.useProgram(p)
+     gl.uniform1i(u.trio,litter?1:0)
+     if(litter&&u.litter)gl.uniform4fv(u.litter,litter)
      gl.uniform1f(u.coatId,s.catId);gl.uniform1f(u.elbow,s.elbow)
      gl.uniform4f(u.view,2*s.scale/w,-2*s.scale/h,2*(s.left+dx*s.scale)/w-1,1-2*(s.top+dy*s.scale)/h)
      gl.uniform2f(u.response,s.rump,s.chin)
@@ -679,20 +688,24 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.bindBuffer(gl.ARRAY_BUFFER,vertex)
      gl.vertexAttribPointer(0,n,gl.FLOAT,false,0,0)
    }
-   use(plume,curve,4,band)
-   for(let i=0,d=0;i<=100;i++)for(let j=0;j<=12;j++){
-     const a=i*8,t=j/12,r=s.ribbon
-     ribbon[d++]=r[a]+(r[a+4]-r[a])*t
-     ribbon[d++]=r[a+1]+(r[a+5]-r[a+1])*t
-     ribbon[d++]=i/100;ribbon[d++]=t
+   if(!litter){
+     use(plume,curve,4,band)
+     for(let i=0,d=0;i<=100;i++)for(let j=0;j<=12;j++){
+       const a=i*8,t=j/12,r=s.ribbon
+       ribbon[d++]=r[a]+(r[a+4]-r[a])*t
+       ribbon[d++]=r[a+1]+(r[a+5]-r[a+1])*t
+       ribbon[d++]=i/100;ribbon[d++]=t
+     }
+     gl.bufferData(gl.ARRAY_BUFFER,ribbon,gl.DYNAMIC_DRAW)
+     use(train,curve,4,band,5,9)
+     gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
    }
-   gl.bufferData(gl.ARRAY_BUFFER,ribbon,gl.DYNAMIC_DRAW)
-   use(train,curve,4,band,5,9)
-   gl.drawElements(gl.TRIANGLES,index.length,gl.UNSIGNED_SHORT,0)
    use(foot,mesh,2,coat,5,10)
    gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
-   use(plume,curve,4,band)
-   gl.drawElements(gl.TRIANGLES,40*72,gl.UNSIGNED_SHORT,0)
+   if(!litter){
+     use(plume,curve,4,band)
+     gl.drawElements(gl.TRIANGLES,40*72,gl.UNSIGNED_SHORT,0)
+   }
    use(skin,mesh,2,coat)
    gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
    // Reduce only the guard-hair overlay on consistently slow hardware.
@@ -708,8 +721,10 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.drawArrays(gl.TRIANGLES,0,guides.width*guides.height*6*Math.ceil(density))
      gl.enableVertexAttribArray(0)
    }
-   use(plume,curve,4,band)
-   gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
+   if(!litter){
+     use(plume,curve,4,band)
+     gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
+   }
    if(s.visible&&s.reach>.008){
      use(fingers,mesh,2,arm)
      const {u}=fingers
@@ -740,9 +755,9 @@ function simple(canvas,cat,tail,hand){
        c.restore()
      }
    }
-   drawTail(0,40)
+   if(!s.kittens)drawTail(0,40)
    c.drawImage(s.cat||cat,s.lean*.4,s.raise*.4-s.breath*8,1536,1024+s.breath*8)
-   drawTail(40,100)
+   if(!s.kittens)drawTail(40,100)
    if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x,s.y);c.rotate(s.turn);c.drawImage(s.hand||hand,-250,-66,500,1500);c.restore()}
  }
 }

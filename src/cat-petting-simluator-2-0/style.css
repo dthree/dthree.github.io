@@ -156,20 +156,21 @@ header{align-items:flex-start}
   #company{position:relative;top:auto;left:auto;transform:none;max-width:none;margin:0 7px 0 auto}
   #company button{min-width:34px;padding:0 4px 0 2px}
 }
-@media(max-width:1340px){
+@media(max-width:1370px){
   #cats button,#tray button{width:44px;height:44px}
   #tray,#cats{gap:3px;padding:6px}
 }
-@media (max-width:1099px) and (min-height:491px){
+@media (max-width:1135px) and (min-height:491px){
   .controls{flex-direction:column;gap:8px}
   #panel{right:50%;transform:translateX(50%);bottom:68px}
   .controls:has(#panel:not([hidden])) #cats{visibility:hidden}
 }
-@media (max-width:647px) and (min-height:491px){
-  #cats{display:grid;grid-template-columns:repeat(6,1fr);border-radius:30px}
-  #cats button{width:min(13.6vw,46px);height:min(13.6vw,46px)}
+@media (max-width:687px) and (min-height:491px){
+  #cats{display:grid;grid-template-columns:repeat(14,1fr);border-radius:30px}
+  #cats button{grid-column:span 2;width:min(calc((100vw - 74px)/7),46px);height:min(calc((100vw - 74px)/7),46px)}
+  #cats button:nth-child(8){grid-column:2/span 2}
 }
-@media(max-width:1099px) and (max-height:490px){
+@media(max-width:1135px) and (max-height:490px){
   .controls{width:calc(100vw - 18px);gap:7px;justify-content:center}
   #cats{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x}
   #cats::-webkit-scrollbar{display:none}
@@ -218,3 +219,4 @@ header{align-items:flex-start}
   #tray [data-tool] svg,#tray svg{width:min(24px,6vw);height:min(24px,6vw)}
   #tray button{padding:2px}
 }
+#cats [data-cat=kittens] img{width:118%;left:-9%;top:3%}

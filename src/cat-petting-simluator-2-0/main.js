@@ -1,8 +1,9 @@
-import {visit,drawVisitor} from './mouse.js?v=efe208d59f84'
-import {company} from './company.js?v=efe208d59f84'
-import {renderer} from './coat.js?v=efe208d59f84'
-import {Sound} from './sound.js?v=efe208d59f84'
-import {atmosphere} from './dream.js?v=efe208d59f84'
+import {kittenNose,kittenShadow} from './kittens.js?v=c78b819af2dc'
+import {visit,drawVisitor} from './mouse.js?v=c78b819af2dc'
+import {company} from './company.js?v=c78b819af2dc'
+import {renderer} from './coat.js?v=c78b819af2dc'
+import {Sound} from './sound.js?v=c78b819af2dc'
+import {atmosphere} from './dream.js?v=c78b819af2dc'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -53,13 +54,15 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     ctx.drawImage(cat,0,0,384,256)
     mask=ctx.getImageData(0,0,384,256).data
     s.cat=cat;s.gaze=gaze;s.catId=id
+    s.kittens=name==='kittens';s.kittenMotion=s.kittenTap=null;s.nipKitten=-1
+    s.rump=s.chin=s.bliss=s.arch=0
     friends.select()
     s.trust=s.dream=s.purr=s.patience=s.alert=0
     nearNose=false;nipTime=boop=lastPet=ruffled=-20
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
-    stage.setAttribute('aria-label',stageLabel.replace('Marmalade',names[id]))
-    $('tray').setAttribute('aria-label','Play with '+names[id])
+    stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':stageLabel.replace('Marmalade',names[id]))
+    $('tray').setAttribute('aria-label',s.kittens?'Play with the kittens':'Play with '+names[id])
     started=false;tool('hand')
     $('status').textContent=''
     stage.focus({preventScroll:true})
@@ -79,7 +82,7 @@ function layout(){
   const w=s.width,h=s.height,short=h<540
   const margin=clamp(w*.026,15,42)
   const top=short?22:Math.min(96,margin+51),bottom=short?67:margin+79
-  const area=h-top-bottom-(w<648&&h>490?108:w<1100&&h>490?64:0)
+  const area=h-top-bottom-(w<688&&h>490?108:w<1136&&h>490?64:0)
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
@@ -113,6 +116,7 @@ function hit(x,y){
   return mask[4*(Math.floor(y/4)*384+Math.floor(x/4))+3]>75
 }
 function onTail(x,y){
+  if(s.kittens)return -1
   for(let i=100;i>22;i-=2){
     const p=s.path[i]
     if(hypot(p.x-x,p.y-y)<(i>96?86:123))return i
@@ -128,12 +132,13 @@ function playSound(){sound.start().catch(e=>console.warn('Sound unavailable',e))
 function begin(){
   closePanel();s.down=true;hover=false
   started=true;$('hint').style.opacity='0'
+  if(s.kittens)s.kittenTap={time:s.time,x:s.x,y:s.y,tool:s.tool}
   tailGrip=s.tool==='hand'?onTail(s.x,s.y):-1
   if(tailGrip>=0)tailTime=s.time
-  if(hypot(s.x-435,s.y-683)<85&&s.tool==='hand'){
+  if((s.kittens?kittenNose(s.x,s.y)<76:hypot(s.x-435,s.y-683)<85)&&s.tool==='hand'){
     boop=s.time
   }
-  if(s.tool==='nip'&&hypot(s.x-435,s.y-680)<324&&s.time-nipTime>7.4)nipTime=s.time
+  if(s.tool==='nip'&&(s.kittens?kittenNose(s.x,s.y)<292:hypot(s.x-435,s.y-680)<324)&&s.time-nipTime>7.4)nipTime=s.time
   if(s.y<510&&s.x<785){earTime=s.time;earSide=s.x<440?-1:1}
   
   angle=0
@@ -190,7 +195,7 @@ function tool(name){
   for(const b of options)b.setAttribute('aria-pressed',name==='hand'&&b===handChoice)
   if(started&&name!=='nip')return
   started=false
-  $('hint').firstChild.textContent=({hand:'Pet '+names[s.catId],brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
+  $('hint').firstChild.textContent=(s.kittens?{hand:'Pet the kittens',brush:'Brush their fur',feather:'Tickle their paws',nip:'Let them sniff'}:{hand:'Pet '+names[s.catId],brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
   layout()
 }
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{
@@ -338,7 +343,7 @@ function move(dt){
   const stroke=down&&(hit(x,y)||s.rump>.05&&x>920&&hit(x,y+s.rump*120)||onTail(x,y)>0)
   const toy=down&&tool==='feather'
   const sprig=down&&tool==='nip'
-  const sniff=sprig&&hypot(x-435,y-680)<292
+  const sniff=sprig&&(s.kittens?kittenNose(x,y):hypot(x-435,y-680))<292
   if(sniff&&!nearNose&&s.time-nipTime>7.4)nipTime=s.time
   nearNose=sniff
   const since=s.time-nipTime
@@ -361,14 +366,14 @@ function move(dt){
   s.fingers=k*s.pressure*(hover?.16:.44)
   s.visible=$('showHand').checked&&tool==='hand'
   if(s.down&&s.visible&&s.reach<.4)s.wrist=0
-  const face=s.contact&&x<800&&y<842
+  const face=!s.kittens&&s.contact&&x<800&&y<842
   const cheek=face&&y>470&&Math.abs(x-435)>160
   const whisker=face&&hypot((x-430)*.66,y-757)<89
-  const back=down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
+  const back=!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
   const teasing=down&&tailGrip>=0
   const rub=clamp(speed/560)
   const backwards=s.against||(s.against===undefined&&x>745?clamp(-vx*dt,0,48):0)
-  if(s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
+  if(!s.kittens&&s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
     friction=backwards?friction+backwards:Math.max(0,friction-340*dt)
     if(friction>62){
       ruffled=tailTime=t;glance=clamp((x-435)/380,-1,1)
@@ -464,6 +469,7 @@ function cast(){
     g.addColorStop(0,'rgba(47,19,3,'+darkness+')');g.addColorStop(.6,'rgba(51,21,6,'+darkness*.72+')');g.addColorStop(1,'rgba(55,20,3,0)')
     c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
   }
+  if(s.kittens){kittenShadow(pool,s);c.restore();return}
   pool(858,672,887,320,-.14,.31)
   pool(707,823,747,124,-.17,.42)
   pool(843,855,568,55,-.17,.54)

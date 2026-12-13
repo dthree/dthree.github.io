@@ -44,10 +44,10 @@ export function company(cats,names,s,motion){
   picker.addEventListener('focusout',()=>{clearTimeout(sortTimer);sortTimer=setTimeout(sort,420)})
   function paint(){
     if(!rooms||!rooms[selected()]){bar.hidden=true;return}
-    const cat=selected(),name=names[s.catId],room=rooms[cat],count=room.count
+    const cat=selected(),name=s.kittens?'the kittens':names[s.catId],room=rooms[cat],count=room.count
     const vote=pending.get(cat)??room.vote
     const narrow=innerWidth<380||innerHeight<=540&&innerWidth<880||count>999||room.up>999||room.down>999
-    const label=count===0?name:narrow?count+' petting '+name:count+' '+(count===1?'person':'people')+' petting '+name
+    const label=count===0?names[s.catId]:narrow?count+' petting '+name:count+' '+(count===1?'person':'people')+' petting '+name
     if($('together').textContent!==label)$('together').textContent=label
     $('visitors').classList.toggle('active',count>0)
     $('visitors').title=count+' '+(count===1?'person':'people')+' petted '+name+' in the last 3 minutes'
