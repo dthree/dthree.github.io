@@ -1,7 +1,7 @@
-import {company} from './company.js?v=7b76f4f320c5'
-import {renderer} from './coat.js?v=7b76f4f320c5'
-import {Sound} from './sound.js?v=7b76f4f320c5'
-import {atmosphere} from './dream.js?v=7b76f4f320c5'
+import {company} from './company.js?v=cee893ddca46'
+import {renderer} from './coat.js?v=cee893ddca46'
+import {Sound} from './sound.js?v=cee893ddca46'
+import {atmosphere} from './dream.js?v=cee893ddca46'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
