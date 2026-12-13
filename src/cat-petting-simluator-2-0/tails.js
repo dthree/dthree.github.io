@@ -24,6 +24,23 @@ vec3 tintTail(vec3 rgb, vec2 uv, float coatId) {
   float calicoSpot = smoothstep(.27, .33, u) * (1. - smoothstep(.55, .62, u));
   vec3 calico = mix(ink, rgb, calicoSpot);
   vec3 cream = vec3(1., .955, .91) * (.43 + .51 * dot(rgb, weights) + .42 * strand);
-  return mix(calico, cream, smoothstep(.826, .872, u));
+  if(coatId<3.5)return mix(calico,cream,smoothstep(.826,.872,u));
+  float grain=dot(rgb,weights);
+  vec3 silver=vec3(1.,.992,1.02)*(.09+.83*grain+.35*strand);
+  float ring=smoothstep(.12,.71,cos(u*39.+.48*sin(5.*v)+strand*8.));
+  float tuft=1.-smoothstep(.86,.93,u);
+  vec3 white=vec3(1.,.967,.938)*(.53+.49*grain+.45*strand);
+  if(coatId<4.5)return mix(ink,silver,tuft*(1.-.74*ring));
+  if(coatId<5.5)return white;
+  if(coatId<6.5)return mix(white,vec3(1.,.76,.49)*(.32+grain),.66);
+  if(coatId<7.5){
+    float copper=smoothstep(.38,.88,sin(44.*u+12.*v)*sin(29.*v-14.*u)+1.3*strand);
+    return mix(ink,rgb*.96,copper*.84);
+  }
+  if(coatId<8.5)return ink*.82;
+  if(coatId<9.5)return vec3(.94,.956,1.01)*(.158+.4*grain+.57*strand);
+  if(coatId<10.5)return mix(ink,rgb*vec3(1.,.97,.94),tuft*(1.-.91*ring));
+  return mix(ink,white,smoothstep(.84,.92,u));
+
 }
 `

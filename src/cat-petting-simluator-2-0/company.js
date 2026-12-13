@@ -19,7 +19,7 @@ export function company(cats,names,s,motion){
   const labels=portraits.map(p=>p.getAttribute('aria-label'))
   const votes=[$('up'),$('down')],pending=new Map(),contacts=new Map()
   let rooms,inside=false,waiting=false,timer,sortTimer,noticeTimer,retry=0,failures=0,last=0
-  let previous,lastPoint=0,lastTouch=0
+  let lastTouch=0
   const latest=new Map()
   const selected=()=>cats[s.catId]
   function announce(text){
@@ -29,21 +29,21 @@ export function company(cats,names,s,motion){
   }
   function sort(){
     if(!rooms||inside||picker.contains(document.activeElement))return
-    const score=i=>rooms[cats[i]].up-rooms[cats[i]].down
+    const score=i=>rooms[cats[i]]?rooms[cats[i]].up-rooms[cats[i]].down:0
     const order=cats.map((_,i)=>i).sort((a,b)=>score(b)-score(a)||a-b)
     if(order.every((i,j)=>picker.children[j]===portraits[i]))return
-    const old=portraits.map(p=>p.offsetLeft)
+    const old=portraits.map(p=>[p.offsetLeft,p.offsetTop])
     for(const i of order)picker.append(portraits[i])
     if(!motion.matches)for(const [i,p] of portraits.entries()){
-      const dx=old[i]-p.offsetLeft
-      if(dx)p.animate([{translate:dx+'px 0'},{translate:'0 0'}],{duration:330,easing:'ease-out'})
+      const dx=old[i][0]-p.offsetLeft,dy=old[i][1]-p.offsetTop
+      if(dx||dy)p.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration:330,easing:'ease-out'})
     }
   }
   picker.addEventListener('pointerenter',e=>{inside=e.pointerType!=='touch'})
   picker.addEventListener('pointerleave',()=>{inside=false;clearTimeout(sortTimer);sortTimer=setTimeout(sort,420)})
   picker.addEventListener('focusout',()=>{clearTimeout(sortTimer);sortTimer=setTimeout(sort,420)})
   function paint(){
-    if(!rooms)return
+    if(!rooms||!rooms[selected()]){bar.hidden=true;return}
     const cat=selected(),name=names[s.catId],room=rooms[cat],count=room.count
     const vote=pending.get(cat)??room.vote
     const narrow=innerWidth<380||innerHeight<=540&&innerWidth<880||count>999||room.up>999||room.down>999
@@ -61,6 +61,7 @@ export function company(cats,names,s,motion){
     })
     for(const [i,p] of portraits.entries()){
       const r=rooms[cats[i]]
+      if(!r)continue
       p.classList.toggle('active',r.count>Number(r.self))
       p.dataset.tip=names[i]+(r.count?' · '+r.count+' petting':'')
       p.setAttribute('aria-label',labels[i]+', '+r.count+' petting, '+r.up+' upvotes, '+r.down+' downvotes')
@@ -92,8 +93,9 @@ export function company(cats,names,s,motion){
   }
   async function sync(){
     if(waiting||document.hidden)return
-    const cat=pending.keys().next().value??nextContact()??selected()
-    const vote=pending.get(cat),stroke=contacts.get(cat)?.stroke
+    let cat=pending.keys().next().value??nextContact()??selected()
+    if(!rooms||!rooms[cat]){if(cat!==cats[0])contacts.delete(cat);cat=cats[0]}
+    const vote=pending.get(cat),stroke=contacts.has(cat)?[0,0,0,0]:undefined
     contacts.delete(cat)
     if(stroke)latest.set(cat,now())
     last=now();waiting=true
@@ -104,12 +106,11 @@ export function company(cats,names,s,motion){
         body:JSON.stringify({cat,id,vote,stroke}),signal:controller.signal})
       if(!res.ok)throw Error(String(res.status))
       const data=await res.json()
-      if(!cats.every(c=>data.rooms[c]&&Number.isInteger(data.rooms[c].count)))throw Error()
+      if(!Number.isInteger(data.rooms?.marmalade?.count))throw Error()
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
       rooms=data.rooms
       paint();sort()
-      if(cat===selected()&&data.peer&&data.rooms[cat].self)showPeer(data.peer)
     }catch(err){
       failures++
       retry=now()+(err.message==='429'?60000:Math.min(90000,4000*2**failures))
@@ -121,30 +122,19 @@ export function company(cats,names,s,motion){
       clearTimeout(deadline);waiting=false;schedule()
     }
   }
-  let seen=0
-  function showPeer([time,points]){
-    if(time<=seen||motion.matches||document.hidden||!$('showHand').checked)return
-    seen=time
-    s.peer={points:points.map(v=>v*24),start:s.time}
-  }
   function touch(active){
-    if(!active){previous=null;return}
-    const at=now()
-    lastTouch=at
-    if(at-lastPoint<60&&previous)return
-    lastPoint=at
-    const x=Math.min(64,Math.max(0,Math.round(s.x/24))),y=Math.min(48,Math.max(0,Math.round(s.y/24)))
+    if(!active||rooms&&!rooms[selected()])return
+    lastTouch=now()
     const cat=selected(),p=contacts.get(cat)
-    if(!previous||at-previous.at>290||Math.hypot(x-previous.x,y-previous.y)>12)previous={x,y,at}
-    contacts.set(cat,{at,start:p?.start??at,stroke:[previous.x,previous.y,x,y]})
-    if(!p)schedule()
+    if(p)p.at=lastTouch
+    else{contacts.set(cat,{at:lastTouch,start:lastTouch});schedule()}
   }
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){contacts.clear();previous=null;s.peer=null}
+    if(document.hidden){contacts.clear()}
     else if(now()-last>15000)last=0
     schedule()
   })
   window.addEventListener('resize',paint)
   schedule()
-  return {touch,select(){previous=null;s.peer=null;paint()}}
+  return {touch,select:paint}
 }

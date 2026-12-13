@@ -156,3 +156,26 @@ header{align-items:flex-start}
   #company{position:relative;top:auto;left:auto;transform:none;max-width:none;margin:0 7px 0 auto}
   #company button{min-width:34px;padding:0 4px 0 2px}
 }
+@media(max-width:1080px){
+  #cats button,#tray button{width:44px;height:44px}
+  #tray,#cats{gap:3px;padding:6px}
+}
+@media (max-width:874px) and (min-height:491px){
+  .controls{flex-direction:column;gap:8px}
+  #panel{right:50%;transform:translateX(50%);bottom:68px}
+  .controls:has(#panel:not([hidden])) #cats{visibility:hidden}
+}
+@media (max-width:647px) and (min-height:491px){
+  #cats{display:grid;grid-template-columns:repeat(6,1fr);border-radius:30px}
+  #cats button{width:min(13.6vw,46px);height:min(13.6vw,46px)}
+}
+@media(max-width:874px) and (max-height:490px){
+  .controls{width:calc(100vw - 18px);gap:7px;justify-content:center}
+  #cats{overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;touch-action:pan-x}
+  #cats::-webkit-scrollbar{display:none}
+  #cats button{flex:none;scroll-snap-align:start;width:40px;height:40px}
+  #tray button{width:38px;height:38px}
+  #tray [data-tool] svg,#tray svg{width:23px;height:23px}
+  #tray i{margin:0 2px}
+  #panel{bottom:61px;max-height:calc(100dvh - 80px);overflow:auto}
+}

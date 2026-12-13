@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=ada8655c3e2d'
+import {tailColor} from './tails.js?v=56bac49a5385'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -615,28 +615,6 @@ export function renderer(canvas,cat,tail,gaze,hand){
    }
    use(plume,curve,4,band)
    gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
-   // Replay one anonymous stroke from across the bed. Use the same articulated
-   // fingers as the local hand, but keep them behind it and away from the controls.
-   if(s.peer){
-     const age=s.time-s.peer.start
-     if(age>2.1||!s.visible){s.peer=null}
-     else{
-       const [ax,ay,bx,by]=s.peer.points
-       const f=Math.min(1,age/2.1),wave=Math.sin(Math.PI*f)
-       const t=.5-.5*Math.cos(Math.PI*f)
-       const x=ax+(bx-ax)*t+Math.sin(6.28*f)*14
-       const y=ay+(by-ay)*t+32*wave-140*(1-wave)
-       const either=s.reach>.4?Math.min(1,Math.hypot(x-s.x,y-s.y)/330):1
-       const opacity=.45*wave*wave*(.45+.55*either)
-       use(fingers,mesh,2,arm)
-       const {u}=fingers
-       gl.uniform1f(u.elbow,-.52)
-       gl.uniform4f(u.palm,x,y,Math.PI+.34-.12*wave,.12*Math.sin(f*7))
-       gl.uniform4f(u.curl,.26*wave,.21*wave,age,.48)
-       gl.uniform4f(u.light,0,opacity,Math.max(.35,(h/s.scale-1080)/340),Math.max(0,Math.log2(w/(canvas.width*s.scale*.78))))
-       gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
-     }
-   }
    if(s.visible&&s.reach>.008){
      use(fingers,mesh,2,arm)
      const {u}=fingers

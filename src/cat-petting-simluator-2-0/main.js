@@ -1,7 +1,7 @@
-import {company} from './company.js?v=ada8655c3e2d'
-import {renderer} from './coat.js?v=ada8655c3e2d'
-import {Sound} from './sound.js?v=ada8655c3e2d'
-import {atmosphere} from './dream.js?v=ada8655c3e2d'
+import {company} from './company.js?v=56bac49a5385'
+import {renderer} from './coat.js?v=56bac49a5385'
+import {Sound} from './sound.js?v=56bac49a5385'
+import {atmosphere} from './dream.js?v=56bac49a5385'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -30,8 +30,8 @@ function load(){
   mask=c.getImageData(0,0,384,256).data
   resize();run()
 }
-const cats=['marmalade','fig','pearl','maple']
-const names=['Marmalade','Fig','Pearl','Maple']
+const cats=Array.from(document.querySelectorAll('[data-cat]'),b=>b.dataset.cat)
+const names=cats.map(cat=>cat[0].toUpperCase()+cat.slice(1))
 const friends=company(cats,names,s,motion)
 const stageLabel=stage.getAttribute('aria-label').replace('ginger ','')
 let choice=0
@@ -40,7 +40,8 @@ window.addEventListener('choosecat',async ({detail:name})=>{
   if(id<0)return
   const request=++choice
   try{
-    const cat=document.querySelector('[data-cat="'+name+'"] img')
+    const cat=new Image()
+    cat.src='assets/'+name+'.webp'
     const gaze=new Image()
     gaze.src='assets/'+(id?name+'-':'')+'gaze.webp'
     await Promise.all([cat.decode(),gaze.decode()])
@@ -76,7 +77,7 @@ function layout(){
   const w=s.width,h=s.height,short=h<540
   const margin=clamp(w*.026,15,42)
   const top=short?22:Math.min(96,margin+51),bottom=short?67:margin+79
-  const area=h-top-bottom-(w<520&&h>490?58:0)
+  const area=h-top-bottom-(w<648&&h>490?108:w<875&&h>490?64:0)
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
