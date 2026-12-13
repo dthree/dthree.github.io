@@ -1,8 +1,8 @@
-import {visit,drawVisitor} from './mouse.js?v=d54ced465224'
-import {company} from './company.js?v=d54ced465224'
-import {renderer} from './coat.js?v=d54ced465224'
-import {Sound} from './sound.js?v=d54ced465224'
-import {atmosphere} from './dream.js?v=d54ced465224'
+import {visit,drawVisitor} from './mouse.js?v=efe208d59f84'
+import {company} from './company.js?v=efe208d59f84'
+import {renderer} from './coat.js?v=efe208d59f84'
+import {Sound} from './sound.js?v=efe208d59f84'
+import {atmosphere} from './dream.js?v=efe208d59f84'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -301,6 +301,25 @@ function tail(dt){
 }
 let nipTime=-12,nearNose=false,ruffled=-12,friction=0,glance=0
 let oldX=0,oldY=0,wasDown=false,wasTouching=false
+// A brief independent pinna reflex followed by a slower return to rest.
+const listening=[{next:1.15},{next:3.38}]
+function listen(t,side){
+  const ear=listening[side]
+  if(t>=ear.next){
+    ear.at=t
+    ear.next=t+4.6+Math.random()*5.3
+    ear.strength=.74+Math.random()*.37
+    ear.hold=.17+Math.random()*.42
+    ear.again=Math.random()<.38
+  }
+  const a=t-(ear.at??-4)
+  if(a>1.7)return .026*sin(t*2.3+side*3)
+  const smooth=n=>clamp(n)**2*(3-2*clamp(n))
+  const swivel=smooth(a/.16)*(1-smooth((a-.13-ear.hold)/.5))
+  const after=Math.max(0,a-.21-ear.hold)
+  const tick=ear.again?.54*exp(-((a-.38-ear.hold)**2)/.004):0
+  return ear.strength*(swivel+.33*sin(22*a)*exp(-5*a)+tick-.4*sin(10*after)*exp(-3.7*after))
+}
 function move(dt){
   const t=s.time,k=reduced()?0:1
   const ease=(key,target,rate)=>s[key]+= (target-s[key])*(1-exp(-dt*rate))
@@ -376,12 +395,14 @@ function move(dt){
     if(t-lastPet>1.25||toy||teasing)s.purr*=exp(-dt*(toy?2.8:.44))
     if(t-lastPet>3||toy||sprig)s.trust=clamp(s.trust-dt*(toy?.27:.068))
   }
-  if(t-earTime>5.2+1.5*sin(t*.8)){earTime=t;earSide*=-1}
   if(t-tailTime>7.6)tailTime=t
   const flick=t-earTime
   const twitch=k*exp(-flick*6)*sin(flick*18)*1.4
   s.earL=(earSide<0?twitch:0)+s.zoom*.45*(.7+.55*sin(10*t))
   s.earR=(earSide>0?twitch:0)+s.zoom*.42*(.7-.55*sin(9*t))
+  const attention=k*(1-warning)*(1-s.zoom)
+  s.earL+=attention*listen(t,0)
+  s.earR+=attention*listen(t,1)
   const surprise=t-boop
   s.nose=-k*(14*sin(surprise*23)*exp(-surprise*5)+9*sin(t*29)*s.sniff)
   ease('alert',s.zoom>.01?1:s.nip>.05?0:s.sniff>.02?.63:s.patience>.5?.92:toy||sprig?.96:surprise>.15&&surprise<1.24?.64:0,9)
