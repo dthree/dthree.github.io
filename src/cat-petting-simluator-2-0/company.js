@@ -1,4 +1,4 @@
-import {chat} from './chat.js?v=e03b49bd494c'
+import {chat} from './chat.js?v=45443b59ea50'
 const $=id=>document.getElementById(id)
 const now=()=>Date.now()
 const number=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
@@ -68,7 +68,7 @@ export function company(cats,names,s,motion){
     const label=count===0?names[s.catId]:count+' petting '+name
     if($('together').textContent!==label)$('together').textContent=label
     $('visitors').classList.toggle('active',count>0)
-    $('visitors').title=count+(count===1?' browser':' browsers')+' active on '+name+' in the last 3 minutes'
+    $('visitors').title='Petting '+name+' in the last 3 minutes'
     votes.forEach((b,i)=>{
       const v=i?-1:1
       const total=(i?room.down:room.up)+Number(vote===v)-Number(room.vote===v)
@@ -141,7 +141,7 @@ export function company(cats,names,s,motion){
       // number as distinct activity, even during a rolling release.
       const active=data.uniqueBrowsers
       all.hidden=!Number.isSafeInteger(active)||active<0
-      all.textContent=all.hidden?'':active.toLocaleString('en-US')+(active===1?' active browser':' active browsers')+' (last 3 min)'
+      all.textContent=all.hidden?'':active.toLocaleString('en-US')+(active===1?' cat lover':' cat lovers')
       rooms=data.rooms
       paint();sort()
     }catch(err){

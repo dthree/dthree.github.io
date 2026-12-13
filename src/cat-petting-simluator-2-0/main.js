@@ -1,12 +1,12 @@
-import {wag} from './tails.js?v=e03b49bd494c'
-import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=e03b49bd494c'
-import {protest,flinch} from './hiss.js?v=e03b49bd494c'
-import {kittenNose,kittenShadow} from './kittens.js?v=e03b49bd494c'
-import {visit,drawVisitor} from './mouse.js?v=e03b49bd494c'
-import {company} from './company.js?v=e03b49bd494c'
-import {renderer} from './coat.js?v=e03b49bd494c'
-import {Sound} from './sound.js?v=e03b49bd494c'
-import {atmosphere} from './dream.js?v=e03b49bd494c'
+import {wag} from './tails.js?v=45443b59ea50'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=45443b59ea50'
+import {protest,flinch} from './hiss.js?v=45443b59ea50'
+import {kittenNose,kittenShadow} from './kittens.js?v=45443b59ea50'
+import {visit,drawVisitor} from './mouse.js?v=45443b59ea50'
+import {company} from './company.js?v=45443b59ea50'
+import {renderer} from './coat.js?v=45443b59ea50'
+import {Sound} from './sound.js?v=45443b59ea50'
+import {atmosphere} from './dream.js?v=45443b59ea50'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
