@@ -1,7 +1,7 @@
-import {company} from './company.js?v=43f049265f00'
-import {renderer} from './coat.js?v=43f049265f00'
-import {Sound} from './sound.js?v=43f049265f00'
-import {atmosphere} from './dream.js?v=43f049265f00'
+import {company} from './company.js?v=6c25d89c3aa9'
+import {renderer} from './coat.js?v=6c25d89c3aa9'
+import {Sound} from './sound.js?v=6c25d89c3aa9'
+import {atmosphere} from './dream.js?v=6c25d89c3aa9'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -78,7 +78,7 @@ function layout(){
   const w=s.width,h=s.height,short=h<540
   const margin=clamp(w*.026,15,42)
   const top=short?22:Math.min(96,margin+51),bottom=short?67:margin+79
-  const area=h-top-bottom-(w<648&&h>490?108:w<875&&h>490?64:0)
+  const area=h-top-bottom-(w<648&&h>490?108:w<965&&h>490?64:0)
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
@@ -185,19 +185,14 @@ function tool(name){
   release();s.tool=name
   for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===name)
   prop.className=name;closePanel()
-  petButton.dataset.tip=name==='hand'?'Choose a hand':'Pet'
+  for(const b of options)b.setAttribute('aria-pressed',name==='hand'&&b===handChoice)
   if(started&&name!=='nip')return
   started=false
   $('hint').firstChild.textContent=({hand:'Pet '+names[s.catId],brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
   layout()
 }
-const petButton=document.querySelector('[data-tool=hand]')
 for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{
-  if(b===petButton&&s.tool==='hand'){
-    if(!$('panel').hidden&&$('panel').classList.contains('handOnly')){closePanel();return}
-    openPanel(true);return
-  }
-  tool(b.dataset.tool);stage.focus({preventScroll:true})
+  handRequest++;tool(b.dataset.tool);stage.focus({preventScroll:true})
 }
 prop.className='hand'
 function toggle(id,on,tip){
@@ -226,7 +221,7 @@ document.addEventListener('fullscreenchange',()=>{
   full=!!document.fullscreenElement;toggle('expand',full,full?'Exit full screen':'Full screen')
 })
 const options=Array.from(document.querySelectorAll('[data-hand]'))
-let handRequest=0
+let handRequest=0,handChoice=options[0]
 async function pickHand(button,initial=false){
   const request=++handRequest
   const img=button.querySelector('img')
@@ -236,42 +231,31 @@ async function pickHand(button,initial=false){
     return
   }
   if(request!==handRequest)return
-  s.hand=img
-  for(const b of options)b.setAttribute('aria-pressed',b===button)
+  s.hand=img;handChoice=button
+  for(const b of options)b.setAttribute('aria-pressed',s.tool==='hand'&&b===button)
   if(initial)return
   $('status').textContent=''
   $('showHand').checked=true
   try{localStorage.setItem('cat-hand',button.dataset.hand)}catch{}
-  if($('panel').classList.contains('handOnly')){
-    closePanel();stage.focus({preventScroll:true})
-  }
+  if($('panel').hidden){tool('hand');stage.focus({preventScroll:true})}
 }
-for(const b of options)b.onclick=()=>pickHand(b)
+for(const b of options)b.onclick=()=>{closePanel();pickHand(b)}
 try{
   const saved=options.find(b=>b.dataset.hand===localStorage.getItem('cat-hand'))
   if(saved&&saved!==options[0])pickHand(saved,true)
 }catch{}
 function closePanel(){
-  if(!$('panel').hidden){
-    const trigger=$('panel').classList.contains('handOnly')?petButton:$('settings')
-    if($('panel').contains(document.activeElement))trigger.focus({preventScroll:true})
-    $('panel').hidden=true
-    trigger.setAttribute('aria-expanded','false')
-    $('panel').classList.remove('handOnly')
-  }
-}
-function openPanel(onlyHand){
-  release();closePanel()
-  const trigger=onlyHand?petButton:$('settings')
-  trigger.setAttribute('aria-expanded','true')
-  $('panel').classList.toggle('handOnly',onlyHand)
-  $('panel').hidden=false
-  const focus=onlyHand?options.find(b=>b.getAttribute('aria-pressed')==='true'):$('size')
-  focus.focus({preventScroll:true})
+  if($('panel').hidden)return
+  if($('panel').contains(document.activeElement))$('settings').focus({preventScroll:true})
+  $('panel').hidden=true
+  $('settings').setAttribute('aria-expanded','false')
 }
 $('settings').onclick=()=>{
-  if(!$('panel').hidden&&!$('panel').classList.contains('handOnly')){closePanel();return}
-  openPanel(false)
+  if(!$('panel').hidden){closePanel();return}
+  release()
+  $('settings').setAttribute('aria-expanded','true')
+  $('panel').hidden=false
+  $('size').focus({preventScroll:true})
 }
 document.addEventListener('pointerdown',e=>{playSound();if(!e.target.closest('.controls'))closePanel()})
 $('size').oninput=$('fluff').oninput=layout

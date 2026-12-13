@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=43f049265f00'
+import {tailColor} from './tails.js?v=6c25d89c3aa9'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation

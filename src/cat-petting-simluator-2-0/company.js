@@ -95,7 +95,7 @@ export function company(cats,names,s,motion){
     if(waiting||document.hidden)return
     let cat=pending.keys().next().value??nextContact()??selected()
     if(!rooms||!rooms[cat]){if(cat!==cats[0])contacts.delete(cat);cat=cats[0]}
-    const vote=pending.get(cat),stroke=contacts.has(cat)?[0,0,0,0]:undefined
+    const vote=pending.get(cat),stroke=contacts.has(cat)?true:undefined
     contacts.delete(cat)
     if(stroke)latest.set(cat,now())
     last=now();waiting=true
@@ -110,10 +110,11 @@ export function company(cats,names,s,motion){
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
       const all=$('lovers')
-      if(Number.isInteger(data.total)){
-        all.textContent=data.total.toLocaleString('en-US')+(data.total===1?' cat lover':' cat lovers')
-        all.hidden=false
-      }
+      const combined=Number.isInteger(data.total)
+      const total=combined?data.total:Object.values(data.rooms).reduce((n,r)=>n+r.count,0)
+      all.textContent=total.toLocaleString('en-US')+(total===1?' cat lover':' cat lovers')
+      all.title=combined?'People petting any cat in the last 3 minutes':'Sum of active visitors per cat in the last 3 minutes'
+      all.hidden=false
       rooms=data.rooms
       paint();sort()
     }catch(err){
