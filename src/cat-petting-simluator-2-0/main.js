@@ -1,11 +1,11 @@
-import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=4c93e2d20ff6'
-import {protest,flinch} from './hiss.js?v=4c93e2d20ff6'
-import {kittenNose,kittenShadow} from './kittens.js?v=4c93e2d20ff6'
-import {visit,drawVisitor} from './mouse.js?v=4c93e2d20ff6'
-import {company} from './company.js?v=4c93e2d20ff6'
-import {renderer} from './coat.js?v=4c93e2d20ff6'
-import {Sound} from './sound.js?v=4c93e2d20ff6'
-import {atmosphere} from './dream.js?v=4c93e2d20ff6'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=e535dd0a9a34'
+import {protest,flinch} from './hiss.js?v=e535dd0a9a34'
+import {kittenNose,kittenShadow} from './kittens.js?v=e535dd0a9a34'
+import {visit,drawVisitor} from './mouse.js?v=e535dd0a9a34'
+import {company} from './company.js?v=e535dd0a9a34'
+import {renderer} from './coat.js?v=e535dd0a9a34'
+import {Sound} from './sound.js?v=e535dd0a9a34'
+import {atmosphere} from './dream.js?v=e535dd0a9a34'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -27,6 +27,7 @@ const preloaded=['marmalade','tail','gaze','reach','brush','feather','nip'].map(
   const img=new Image();img.src='assets/'+name+'.webp';return img
 })
 function load(){
+  s.turnReady=false;resetTurn(s)
   render=renderer(stage,...preloaded)
   const test=document.createElement('canvas')
   test.width=384;test.height=256
@@ -42,7 +43,8 @@ function load(){
 const cats=Array.from(document.querySelectorAll('[data-cat]'),b=>b.dataset.cat)
 const names=cats.map(cat=>cat[0].toUpperCase()+cat.slice(1))
 const friends=company(cats,names,s,motion)
-const stageLabel=stage.getAttribute('aria-label').replace('ginger ','')
+const stageLabel=stage.getAttribute('aria-label')
+const otherLabel=stageLabel.replace('ginger ','').replace(' or R for Marmalade to roll over','')
 let choice=0
 window.addEventListener('choosecat',async ({detail:name})=>{
   const id=cats.indexOf(name)
@@ -70,7 +72,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     s.protestAt=-20;s.hiss=0
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
-    stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':stageLabel.replace('Marmalade',names[id]).replace(' or R for Marmalade to roll over',id?'':' or R for Marmalade to roll over'))
+    stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':id?otherLabel.replace('Marmalade',names[id]):stageLabel)
     $('tray').setAttribute('aria-label',s.kittens?'Play with the kittens':'Play with '+names[id])
     started=false;tool('hand')
     $('status').textContent=''
@@ -95,8 +97,13 @@ function layout(){
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
-  s.top=top+area*(w/h<.85?.48:.5)-s.scale*550
   s.floor=document.querySelector('.controls').getBoundingClientRect().top
+  // On portrait phones the bed extends far below the old desktop centre.
+  // Place her within thumb reach, reserving a lane for the mouse and paw.
+  const centre=top+area*.5
+  const portrait=clamp((.94-w/h)/.27)
+  const target=Math.min(h*.55,s.floor-645*s.scale-22)
+  s.top=mix(centre,Math.max(centre,target),portrait)-s.scale*550
   s.fluff=($('fluff').value-45)/55
   const hint=$('hint')
   hint.style.left=clamp(s.left+205*s.scale-hint.offsetWidth*.91,15,w*.37)+'px'
@@ -183,6 +190,7 @@ function release(){
   s.down=false;keyboard='';tailGrip=-1;pointer=null
   hover=false;inside=false;sweep=null;dragCounted=false
 }
+stage.addEventListener('contextmenu',e=>{if(e.pointerType==='touch')e.preventDefault()})
 stage.addEventListener('pointerdown',e=>{
   if(pointer!==null||!render||e.button!==0||keyboard)return
   pointer=e.pointerId;stage.setPointerCapture(pointer);stage.focus({preventScroll:true});inside=e.pointerType==='mouse'
@@ -441,10 +449,12 @@ function move(dt){
   // Hover is a real stroke. A click digs the fingers in for a scritch.
   ease('pressure',s.contact?(hover?.51:1):0,18)
   ease('reach',down?1:0,down?15:11)
-  ease('turn',s.width/s.height<.72?-.57:clamp((x-1170)*.00053,-.65,.39),8)
+  const portrait=clamp((.86-s.width/s.height)/.22)
+  const fromSide=clamp(-.89+x*.00021,-.91,-.51)
+  ease('turn',mix(clamp((x-1170)*.00053,-.65,.39),fromSide,portrait),8)
   // Reach across the body from the right. A long reach straightens the elbow.
   const distance=(s.height-tipY)/s.scale
-  ease('elbow',s.width/s.height<.72?.31:.48+.49*clamp((1740-distance)/780)+.12*sin(s.turn*3),7)
+  ease('elbow',mix(.48+.49*clamp((1740-distance)/780)+.12*sin(s.turn*3),.33,portrait),7)
   ease('wrist',clamp(s.vx*.00015,-.36,.36)+(s.width/s.height<.72?.21:s.turn*.42),12)
   ease('curl',s.contact?(hover?.23:.47)+.24*clamp(-s.vy/650):.12,16)
   s.fingers=k*s.pressure*(hover?.16:.44)

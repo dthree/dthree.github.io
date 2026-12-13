@@ -1,7 +1,7 @@
-import {spineRenderer} from './tumble.js?v=4c93e2d20ff6'
-import {stalkRig,stalkCut} from "./mouse.js?v=4c93e2d20ff6"
-import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=4c93e2d20ff6'
-import {tailColor} from './tails.js?v=4c93e2d20ff6'
+import {spineRenderer} from './tumble.js?v=e535dd0a9a34'
+import {stalkRig,stalkCut} from "./mouse.js?v=e535dd0a9a34"
+import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=e535dd0a9a34'
+import {tailColor} from './tails.js?v=e535dd0a9a34'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec3 warning;
@@ -236,6 +236,9 @@ void main(){
  vec2 curve=vec2((cos(bend)-1.)/k,sin(bend)/k);
  float above=max(0.,d-220.);
  float along=above*(1.+light.z);
+ // Beyond the elbow continue the actual knit at its original pitch. Only
+ // the length of the geometry changes as the wrist travels up the screen.
+ uv.y+=above*light.z/2172.;
  rel+=curve+along*tangent-vec2(0.,arc+above);
  float thickness=(p.x-360.)*(1.+.15*smoothstep(0.,420.,d));
  rel+=rotate(vec2(thickness,0.),bend)-vec2(p.x-360.,0.);
@@ -254,7 +257,9 @@ uniform sampler2D coat;
 uniform vec4 light;
 out vec4 frag;
 void main(){
- vec4 c=textureLod(coat,uv,light.x>0.?5.:light.w);
+ vec2 cloth=uv;
+ if(cloth.y>.982)cloth.y=.982-abs(mod(cloth.y-.982+.31,.62)-.31);
+ vec4 c=textureLod(coat,cloth,light.x>0.?5.:light.w);
  frag=light.x>0.?vec4(.12,.048,.009,c.a*.39*light.y):vec4(c.rgb*shade,c.a*light.y);
 }`
 const tailVS=`#version 300 es
@@ -754,8 +759,8 @@ export function renderer(canvas,cat,tail,gaze,hand){
      use(plume,curve,4,band)
      gl.drawElements(gl.TRIANGLES,40*72,gl.UNSIGNED_SHORT,0)
    }
-   if(s.roll)drawRoll(s,coat,mesh)
-   else{
+   drawRoll(s,coat,mesh)
+   if(!s.roll){
      use(skin,mesh,2,surface)
      gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
    }

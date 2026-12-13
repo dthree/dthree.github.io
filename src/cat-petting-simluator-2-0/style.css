@@ -233,3 +233,4 @@ header{align-items:flex-start}
 @media(max-width:359px){
   #company{top:calc(100% + 8px)}
 }
+#stage{-webkit-touch-callout:none}

@@ -130,8 +130,8 @@ export function turn(s,dt,reduced){
   if(gentle||s.sniff>.02)loadTurn()
   if(!s.tumble){
     const safe=t-s.protestAt>3&&s.glare<.01&&!curious&&s.zoom<.01
-    s.coax=unit((s.coax||0)+dt*(safe&&gentle&&s.purr>.25?.36:-.27))
-    if(!ready||!safe||(!requested&&(t<(s.restUntil||0)||s.coax<.99&&s.nip<.68)))return
+    s.coax=unit((s.coax||0)+dt*(safe&&gentle&&(s.purr>.25||s.nuzzle?.push>.31)?.36:-.27))
+    if(!ready||!s.turnReady||!safe||(!requested&&(t<(s.restUntil||0)||s.coax<.99&&s.nip<.68)))return
     s.tumble={start:t,landed:t+1.06,kicked:-10,until:t+5.7}
     s.coax=0;requested=false
   }
@@ -316,7 +316,7 @@ void main(){
 }`
 
 export function spineRenderer(gl,program,texture,gridSize){
-  let shader
+  let shader,warmup=0
   const prepared=[],bound=[]
   function distanceTexture(j,unit){
     gl.activeTexture(unit)
@@ -326,14 +326,18 @@ export function spineRenderer(gl,program,texture,gridSize){
     gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,384,256,0,gl.RED,gl.UNSIGNED_BYTE,data)
   }
   return function draw(s,base,mesh){
-    if(!s.roll)return
+    if(!s.roll&&(!ready||s.catId!==0||s.turnReady))return
     if(!shader){
       shader=program(vs,fs)
       for(const name of ['a[0]','b[0]','q[0]','pose','second','boundA','boundB'])shader.u[name]=gl.getUniformLocation(shader.p,name)
       gl.uniform1i(shader.u.second,4)
       gl.uniform1i(shader.u.boundA,5);gl.uniform1i(shader.u.boundB,6)
     }
-    const {i,u,q}=s.tumble
+    // Decode and upload one layer per frame while she is still resting.
+    // Draw the first strip outside the viewport to prime the GPU pipeline
+    // before starting the clock on the actual turn.
+    const priming=!s.roll
+    const {i,u,q}=priming?{i:warmup,u:0,q:keys[warmup]}:s.tumble
     const bind=(unit,j)=>{
       gl.activeTexture(unit)
       if(!j)gl.bindTexture(gl.TEXTURE_2D,base)
@@ -348,6 +352,10 @@ export function spineRenderer(gl,program,texture,gridSize){
     gl.uniform4f(uniforms.pose,u,1-ease(s.roll),s.lean,s.raise)
     gl.uniform4f(uniforms.view,2*s.scale/s.width,-2*s.scale/s.height,2*s.left/s.width-1,1-2*s.top/s.height)
     gl.bindBuffer(gl.ARRAY_BUFFER,mesh);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
-    gl.drawArrays(gl.TRIANGLE_STRIP,0,gridSize)
+    if(priming){
+      gl.uniform4f(uniforms.view,0,0,-2,-2)
+      gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+      if(++warmup===4)s.turnReady=true
+    }else gl.drawArrays(gl.TRIANGLE_STRIP,0,gridSize)
   }
 }
