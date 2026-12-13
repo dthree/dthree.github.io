@@ -1,8 +1,8 @@
 ---
-title: "Fuck it: how I surrendered all my privacy to agents"
+title: "How to build Jarvis: all you have to do is surrender your privacy"
 date: 2026-12-02
 draft: false
-image: img/og/surrendered-my-privacy.png
+image: img/og/how-to-build-jarvis.png
 ---
 
 I have, erm, failures in executive function. Schedules and good habits are hard to keep up for more than a few days. Inspiration comes in hard and inevitably wanes.
