@@ -1,7 +1,7 @@
-import {company} from './company.js?v=aa3fb53e6957'
-import {renderer} from './coat.js?v=aa3fb53e6957'
-import {Sound} from './sound.js?v=aa3fb53e6957'
-import {atmosphere} from './dream.js?v=aa3fb53e6957'
+import {company} from './company.js?v=43f049265f00'
+import {renderer} from './coat.js?v=43f049265f00'
+import {Sound} from './sound.js?v=43f049265f00'
+import {atmosphere} from './dream.js?v=43f049265f00'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -12,7 +12,7 @@ const {sin,cos,hypot,exp}=Math
 const s={reach:0,pressure:0,curl:0,wrist:0,turn:0,nip:0,sniff:0,zoom:0,x:-500,y:-500,vx:0,vy:0,tool:'hand',time:0,night:0,breath:0,purr:0,
   rump:0,chin:0,bliss:0,patience:0,arch:0,earL:0,earR:0,pawL:0,pawR:0,lean:0,raise:0,nose:0,alert:0,tilt:0,
   lookX:0,lookY:0,path:Array.from({length:101},()=>({x:0,y:0})),ribbon:new Float32Array(808),
-  catId:0,elbow:.52,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
+  glare:0,against:0,catId:0,elbow:.52,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
 const reduced=()=>motion.matches
 const shadow=$('shadow').getContext('2d'), sky=air.getContext('2d')
 let render,mask,handle,last=0,beat=0,lastPet=-20,earTime=-5,earSide=1,
@@ -54,7 +54,8 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     s.cat=cat;s.gaze=gaze;s.catId=id
     friends.select()
     s.trust=s.dream=s.purr=s.patience=s.alert=0
-    nearNose=false;nipTime=boop=lastPet=-20
+    nearNose=false;nipTime=boop=lastPet=ruffled=-20
+    friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
     stage.setAttribute('aria-label',stageLabel.replace('Marmalade',names[id]))
     $('tray').setAttribute('aria-label','Play with '+names[id])
@@ -312,7 +313,7 @@ function tail(dt){
     d[j+4]=p.x+nx;d[j+5]=p.y+ny;d[j+6]=i/100;d[j+7]=1
   }
 }
-let nipTime=-12,nearNose=false
+let nipTime=-12,nearNose=false,ruffled=-12,friction=0,glance=0
 let oldX=0,oldY=0,wasDown=false,wasTouching=false
 function move(dt){
   const t=s.time,k=reduced()?0:1
@@ -361,6 +362,17 @@ function move(dt){
   const back=down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
   const teasing=down&&tailGrip>=0
   const rub=clamp(speed/560)
+  const backwards=s.against||(s.against===undefined&&x>745?clamp(-vx*dt,0,48):0)
+  if(s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
+    friction=backwards?friction+backwards:Math.max(0,friction-340*dt)
+    if(friction>62){
+      ruffled=tailTime=t;glance=clamp((x-435)/380,-1,1)
+      friction=0;s.purr*=.25
+    }
+  }else friction=0
+  const age=t-ruffled
+  const warning=clamp(age*14)*clamp((1.12-age)*4)
+  s.glare=warning*clamp((age-.06)*7)*.96
   // A cat solicits another scratch after you pause, then settles.
   ease('chin',whisker?.78+.22*rub:0,whisker?7:2.9)
   ease('rump',back?(.66+.34*rub)*clamp((x-910)/251):0,back?6:2.35)
@@ -368,7 +380,7 @@ function move(dt){
   s.patience=clamp(s.patience+dt*(teasing?.64+rub*.22:-.58))
   if(teasing&&s.patience>.36&&t-tailTime>.59){tailTime=t;earTime=t;earSide=1}
   if(s.patience>.74)tailGrip=-1
-  if(s.contact&&(!hover||speed>28||t-lastPet<.18)&&!teasing&&s.patience<.4){
+  if(s.contact&&(!hover||speed>28||t-lastPet<.18)&&!teasing&&s.patience<.4&&warning<.1){
     const calm=clamp(speed/400,.24,1)*(1-clamp((speed-1270)/2400)*.83)
     if(!hover||speed>28)lastPet=t
     s.purr=clamp(s.purr+dt*(.46+.61*calm+s.bliss*.85))
@@ -410,6 +422,14 @@ function move(dt){
   ease('night',room.classList.contains('night')?1:0,reduced()?100:2.6)
   ease('dream',s.trust>=.94||s.dream>.1&&s.trust>.35?1:0,1.25)
   s.alert*=1-.98*k*Math.max(0,1-Math.abs((t%4.87)-3.78)/.15)
+  if(warning){
+    s.alert=Math.max(s.alert,warning)
+    s.lookX=mix(s.lookX,glance*.78,warning)
+    s.lookY=mix(s.lookY,-.35,warning)
+    s.earL+=k*warning*(1.12-.18*glance)
+    s.earR+=k*warning*(1.12+.18*glance)
+    s.tilt+=k*warning*.03*glance*dt
+  }
   tail(dt)
 
   const show=down&&tool!=='hand'

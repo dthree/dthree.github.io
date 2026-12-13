@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=aa3fb53e6957'
+import {tailColor} from './tails.js?v=43f049265f00'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -70,7 +70,7 @@ in vec3 brush;
 in float pile;
 out vec4 frag;
 uniform sampler2D coat;
-uniform vec3 eyes;
+uniform vec4 eyes;
 uniform float dilation;
 uniform float night;
 
@@ -131,7 +131,9 @@ vec3 peek(vec2 p,vec3 c){
   float lash=mix(.7+.0016*x*x+.248*x,1.+.35*x+.00135*x*x,left);
   float span=pow(max(0.,1.-x*x/3220.),.78);
   float up=span*(35.+.16*x)*h;
-  float low=span*(30.-.14*x)*h;
+  // Inner corners of the upper lids lower as the ears turn sideways.
+  up*=1.-eyes.w*(.48+.007*x);
+  float low=span*(30.-.14*x)*h*(1.-.15*eyes.w);
   float d=e.y-lash;
   float opening=min(d+up,low-d);
   vec2 lid=p;
@@ -146,7 +148,7 @@ vec3 peek(vec2 p,vec3 c){
   float mask=1.-smoothstep(.64,1.,dist);
   vec3 aperture=mix(skin,eye,smoothstep(-1.4,1.4,opening));
   aperture*=1.-.46*exp(-abs(opening)*.48)*span;
-  vec3 composite=mix(aperture,eye,smoothstep(.52,.93,h));
+  vec3 composite=mix(aperture,eye,smoothstep(.52,.93,h)*(1.-eyes.w));
   return mix(c,composite,smoothstep(.01,.1,h)*mask);
 }
 void main(){
@@ -289,6 +291,9 @@ class Guides {
     const dx=this.last?this.last.x-x:0,dy=this.last?this.last.y-y:0
     const dist=dx*dx+dy*dy+.01
     this.last=contact?{x,y}:null
+    // Weight local hair axes by contact with each pad. A short scratch or
+    // a direction change in midair should never trigger the warning look.
+    let opposed=0,weight=0
     const f=this.cells,p=this.pixels
     let x0=128,x1=0,y0=86,y1=0
     const softness=this.nap[3]/192
@@ -329,6 +334,11 @@ class Guides {
             splitX=side*cs-splitY*sn;splitY=side*sn+splitY*cs
           }
           pressure=Math.min(1,pressure)*(.38+.62*s.pressure)
+          if(pressure>.07&&length>.18){
+            const contactWeight=pressure*length
+            opposed+=contactWeight*((this.nap[j]-128)*dx+(this.nap[j+1]-128)*dy)
+            weight+=contactWeight
+          }
           const amount=1-Math.exp(-dt*pressure*26)
           const targetX=pull*vx/len+.0045*px+splitX
           const targetY=pull*vy/len+.0034*(py-36)+splitY
@@ -369,6 +379,9 @@ class Guides {
       p[j+2]=Math.max(0,Math.min(255,Math.round(128+c*125)))
     }
     this.x=x0;this.y=y0
+    const distance=Math.sqrt(dist)
+    const opposition=weight>3?opposed/(127*weight*distance):0
+    s.against=distance<320&&opposition>.34?Math.min(48,distance)*opposition:0
     this.width=x1-x0+1;this.height=y1-y0+1
   }
 }
@@ -614,7 +627,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.uniform4f(u.body,s.breath,s.arch,s.tilt,s.fluff)
      gl.uniform4f(u.limbs,s.earL,s.earR,s.pawL,s.pawR)
      gl.uniform4f(u.head,s.lean,s.raise,s.nose,s.alert)
-     gl.uniform3f(u.eyes,s.lookX,s.lookY,s.alert)
+     gl.uniform4f(u.eyes,s.lookX,s.lookY,s.alert,s.glare||0)
      gl.uniform1f(u.night,s.night);gl.uniform1f(u.dilation,s.zoom)
      gl.bindTexture(gl.TEXTURE_2D,tex)
      gl.bindBuffer(gl.ARRAY_BUFFER,vertex)

@@ -109,6 +109,11 @@ export function company(cats,names,s,motion){
       if(!Number.isInteger(data.rooms?.marmalade?.count))throw Error()
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
+      const all=$('lovers')
+      if(Number.isInteger(data.total)){
+        all.textContent=data.total.toLocaleString('en-US')+(data.total===1?' cat lover':' cat lovers')
+        all.hidden=false
+      }
       rooms=data.rooms
       paint();sort()
     }catch(err){
@@ -116,7 +121,7 @@ export function company(cats,names,s,motion){
       retry=now()+(err.message==='429'?60000:Math.min(90000,4000*2**failures))
       if(pending.size)announce('Couldn’t confirm your vote. Please try again shortly.')
       pending.clear()
-      bar.hidden=true;rooms=null
+      bar.hidden=true;rooms=null;$('lovers').hidden=true
       portraits.forEach((p,i)=>{p.classList.remove('active');p.dataset.tip=names[i];p.setAttribute('aria-label',labels[i])})
     }finally{
       clearTimeout(deadline);waiting=false;schedule()
