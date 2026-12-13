@@ -1,5 +1,5 @@
-import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=c78b819af2dc'
-import {tailColor} from './tails.js?v=c78b819af2dc'
+import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=5fe666003bac'
+import {tailColor} from './tails.js?v=5fe666003bac'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation

@@ -182,8 +182,8 @@ header{align-items:flex-start}
 }
 @media(max-height:542px){#panel{overflow:auto;max-height:calc(100dvh - 85px)}}
 
-#lovers{white-space:nowrap}
-#lovers:before{content:'•';padding:0 .5em}
+#lovers,#pets{white-space:nowrap;font-variant-numeric:tabular-nums}
+#lovers:before,#pets:before{content:'•';padding:0 .5em}
 @media(max-width:610px),(max-height:540px) and (max-width:719px){
   .byline{max-width:none;width:max-content;white-space:nowrap;font-size:clamp(10px,2.8vw,11px)}
   .brand{width:185px}
@@ -220,3 +220,16 @@ header{align-items:flex-start}
   #tray button{padding:2px}
 }
 #cats [data-cat=kittens] img{width:118%;left:-9%;top:3%}
+
+@media(max-width:1100px),(max-height:540px) and (max-width:1180px){
+  .byline{max-width:none;white-space:nowrap}
+  #started{display:block}
+  #lovers{display:inline}
+  #lovers:before{display:none}
+}
+@media(max-width:718px) and (min-width:590px) and (max-height:540px){
+  .byline{font-size:9px}
+}
+@media(max-width:359px){
+  #company{top:calc(100% + 8px)}
+}

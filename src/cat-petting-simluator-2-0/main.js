@@ -1,9 +1,9 @@
-import {kittenNose,kittenShadow} from './kittens.js?v=c78b819af2dc'
-import {visit,drawVisitor} from './mouse.js?v=c78b819af2dc'
-import {company} from './company.js?v=c78b819af2dc'
-import {renderer} from './coat.js?v=c78b819af2dc'
-import {Sound} from './sound.js?v=c78b819af2dc'
-import {atmosphere} from './dream.js?v=c78b819af2dc'
+import {kittenNose,kittenShadow} from './kittens.js?v=5fe666003bac'
+import {visit,drawVisitor} from './mouse.js?v=5fe666003bac'
+import {company} from './company.js?v=5fe666003bac'
+import {renderer} from './coat.js?v=5fe666003bac'
+import {Sound} from './sound.js?v=5fe666003bac'
+import {atmosphere} from './dream.js?v=5fe666003bac'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -123,14 +123,40 @@ function onTail(x,y){
   }
   return -1
 }
-let hover=false,inside=false
+let hover=false,inside=false,dragCounted=false,sweep=null
+function petContact(t,x,y){
+  if(!s.contact){sweep=null;return false}
+  if(!hover){
+    if(dragCounted)return false
+    dragCounted=true
+    return true
+  }
+  // A continuous mouse pass counts once. Ignore tiny cursor jitter and
+  // distinguish a new pass by a pause, leaving the fur or reversing direction.
+  if(!sweep||t-sweep.at>.38){
+    sweep={x,y,at:t,dx:0,dy:0,counted:false}
+    return false
+  }
+  const dx=x-sweep.x,dy=y-sweep.y
+  if(hypot(dx,dy)<3)return false
+  const d=hypot(sweep.dx,sweep.dy)
+  if(sweep.counted&&dx*sweep.dx+dy*sweep.dy<-.65*d*hypot(dx,dy)){
+    sweep.dx=sweep.dy=0;sweep.counted=false
+  }
+  sweep.dx+=dx;sweep.dy+=dy;sweep.at=t;sweep.x=x;sweep.y=y
+  if(sweep.counted||hypot(sweep.dx,sweep.dy)<90)return false
+  sweep.counted=true
+  return true
+}
 function point(x,y){
   tipX=x;tipY=y
   s.x=(x-s.left)/s.scale;s.y=(y-s.top)/s.scale
 }
 function playSound(){sound.start().catch(e=>console.warn('Sound unavailable',e))}
 function begin(){
-  closePanel();s.down=true;hover=false
+  closePanel();s.down=true;hover=false;sweep=null
+  dragCounted=(s.tool==='hand'||s.tool==='brush')&&(hit(s.x,s.y)||onTail(s.x,s.y)>=0)
+  if(dragCounted)friends.touch(true,true)
   started=true;$('hint').style.opacity='0'
   if(s.kittens)s.kittenTap={time:s.time,x:s.x,y:s.y,tool:s.tool}
   tailGrip=s.tool==='hand'?onTail(s.x,s.y):-1
@@ -145,7 +171,7 @@ function begin(){
 }
 function release(){
   s.down=false;keyboard='';tailGrip=-1;pointer=null
-  hover=false;inside=false
+  hover=false;inside=false;sweep=null;dragCounted=false
 }
 stage.addEventListener('pointerdown',e=>{
   if(pointer!==null||!render||e.button!==0||keyboard)return
@@ -352,7 +378,8 @@ function move(dt){
   s.nip=k*clamp((since-5.55)*1.45)*clamp((8.7-since)*.8)
   if((sprig?sniff:stroke||toy)&&!started){started=true;$('hint').style.opacity='0'}
   s.contact=stroke&&!toy&&!sprig
-  friends.touch(s.contact && (speed>28||!hover&&!wasTouching))
+  const pet=petContact(t,x,y)
+  friends.touch(pet||s.contact&&(speed>28||!hover&&!wasTouching),pet)
   wasTouching=s.contact&&!hover
   // Hover is a real stroke. A click digs the fingers in for a scritch.
   ease('pressure',s.contact?(hover?.51:1):0,18)

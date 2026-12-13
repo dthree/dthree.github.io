@@ -19,7 +19,20 @@ export function company(cats,names,s,motion){
   const labels=portraits.map(p=>p.getAttribute('aria-label'))
   const votes=[$('up'),$('down')],pending=new Map(),contacts=new Map()
   let rooms,inside=false,waiting=false,timer,sortTimer,noticeTimer,retry=0,failures=0,last=0
-  let lastTouch=0
+  let lastTouch=0,reporting=false
+  const reports=[]
+  function enqueue(cat){
+    const end=reports.at(-1)
+    if(end&&end.cat===cat&&!end.sent&&end.pets[1]<32){end.pets[1]++;return}
+    if(reports.length>=32)return
+    const receipt=Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join('')
+    reports.push({cat,pets:[receipt,1],at:now()})
+  }
+  function nextReport(){
+    // Never replay an old receipt past the server's three-minute window.
+    while(reports.length&&now()-reports[0].at>120000)reports.shift()
+    return reporting?reports[0]:undefined
+  }
   const latest=new Map()
   const selected=()=>cats[s.catId]
   function announce(text){
@@ -88,14 +101,18 @@ export function company(cats,names,s,motion){
     const cat=nextContact()
     let when=last+(now()-lastTouch<18000?5500:24000)
     if(cat)when=Math.min(when,Math.max(last+650,(latest.get(cat)||0)+5200,contacts.get(cat).start+190))
+    const batch=nextReport()
+    if(batch)when=Math.min(when,Math.max(last+1400,batch.at+200))
     if(pending.size)when=last+350
     timer=setTimeout(sync,Math.max(0,Math.max(when,retry)-now()))
   }
   async function sync(){
     if(waiting||document.hidden)return
-    let cat=pending.keys().next().value??nextContact()??selected()
-    if(!rooms||!rooms[cat]){if(cat!==cats[0])contacts.delete(cat);cat=cats[0]}
-    const vote=pending.get(cat),stroke=contacts.has(cat)?true:undefined
+    const batch=nextReport()
+    const cat=pending.keys().next().value??batch?.cat??nextContact()??selected()
+    const pets=batch?.cat===cat?batch.pets:undefined
+    if(pets)batch.sent=true
+    const vote=pending.get(cat),stroke=pets||contacts.has(cat)?true:undefined
     contacts.delete(cat)
     if(stroke)latest.set(cat,now())
     last=now();waiting=true
@@ -103,10 +120,14 @@ export function company(cats,names,s,motion){
     const deadline=setTimeout(()=>controller.abort(),4500)
     try{
       const res=await fetch(base+'/cat-room',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',
-        body:JSON.stringify({cat,id,vote,stroke}),signal:controller.signal})
+        body:JSON.stringify({cat,id,vote,stroke,pets}),keepalive:true,signal:controller.signal})
       if(!res.ok)throw Error(String(res.status))
       const data=await res.json()
       if(!Number.isInteger(data.rooms?.marmalade?.count))throw Error()
+      reporting=Number.isSafeInteger(data.pets)
+      if(reporting&&pets&&reports[0]===batch)reports.shift()
+      $('pets').hidden=!reporting
+      if(reporting)$('pets').textContent=data.pets.toLocaleString('en-US')+(data.pets===1?' total pet':' total pets')
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
       const all=$('lovers')
@@ -121,21 +142,34 @@ export function company(cats,names,s,motion){
       retry=now()+(err.message==='429'?60000:Math.min(90000,4000*2**failures))
       if(pending.size)announce('Couldn’t confirm your vote. Please try again shortly.')
       pending.clear()
-      bar.hidden=true;rooms=null;$('lovers').hidden=true
+      bar.hidden=true;rooms=null;$('lovers').hidden=$('pets').hidden=true
       portraits.forEach((p,i)=>{p.classList.remove('active');p.dataset.tip=names[i];p.setAttribute('aria-label',labels[i])})
     }finally{
       clearTimeout(deadline);waiting=false;schedule()
     }
   }
-  function touch(active){
+  function touch(active,pet=false){
     if(!active||rooms&&!rooms[selected()])return
     lastTouch=now()
     const cat=selected(),p=contacts.get(cat)
+    if(pet)enqueue(cat)
     if(p)p.at=lastTouch
-    else{contacts.set(cat,{at:lastTouch,start:lastTouch});schedule()}
+    else contacts.set(cat,{at:lastTouch,start:lastTouch})
+    if(!p||pet)schedule()
   }
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden){contacts.clear()}
+    if(document.hidden){
+      contacts.clear()
+      // Finish the last short gesture when someone closes or reloads the page.
+      // A retained tab can safely resend an unconfirmed receipt.
+      const batch=nextReport()
+      if(batch&&!batch.sent&&now()>=retry){
+        batch.sent=true
+        fetch(base+'/cat-room',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',keepalive:true,
+          body:JSON.stringify({cat:batch.cat,id,stroke:true,pets:batch.pets})})
+          .then(r=>{if(r.ok&&reports[0]===batch)reports.shift()}).catch(()=>{})
+      }
+    }
     else if(now()-last>15000)last=0
     schedule()
   })
