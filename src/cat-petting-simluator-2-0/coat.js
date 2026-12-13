@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=c6a5470deaeb'
+import {tailColor} from './tails.js?v=ada8655c3e2d'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -43,16 +43,20 @@ precision highp float;precision highp sampler2D;
 layout(location=0) in vec2 root;
 out vec2 uv;
 out vec3 brush;
+out float pile;
 `+rig+`
 void main(){
  uv=root/size;
- brush=texture(wake,uv).rgb*2.-1.;
+ vec4 guide=texture(wake,uv);
+ brush=(guide.rgb*255.-128.)/127.;
+ pile=guide.a;
  gl_Position=vec4(pose(root,brush),0.,1.);
 }`
 const skinFS = `#version 300 es
 precision highp float;precision highp sampler2D;
 in vec2 uv;
 in vec3 brush;
+in float pile;
 out vec4 frag;
 uniform sampler2D coat;
 uniform vec3 eyes;
@@ -66,38 +70,37 @@ uniform sampler2D gaze;
 uniform sampler2D grain;
 uniform sampler2D wake;
 vec3 fiber(vec2 p,vec3 natural,vec3 w){
- vec2 a=p-vec2(435.,580.);
- float mask=smoothstep(.53,1.,length(a/vec2(331.,313.)));
- float activity=min(1.,length(w.xy)*1.58+w.z);
- if(mask*activity<.006)return natural;
- vec2 flow=normalize(mix(normalize(a+vec2(.01)),normalize(vec2(920.,p.y-146.)),smoothstep(622.,900.,p.x)));
- vec2 normal=vec2(-flow.y,flow.x);
- vec2 across=vec2(dot(w.xy,flow),dot(w.xy,normal));
- float lift=max(0.,-across.x);
- vec2 d=mask*(w.xy*vec2(39.,34.)+normal*lift*10.);
  vec2 dim=vec2(1536,1024);
- vec2 root=p-d*.14;
- // Read locally varying highlights from long coherent, tapered clumps.
- vec3 field=textureLod(grain,(root-20.*w.xy)/512.,0.).rgb-.5;
- float sway=field.g*10.+field.r*2.;
- vec2 tip=p-d*(.84+field.g*.42)-normal*activity*sway;
- vec3 curl=textureLod(grain,tip/512.,0.).rgb-.5;
- vec2 front=tip-normal*(curl.b*3.+curl.r*1.6)*activity;
- vec4 fiberColor=textureLod(coat,front/dim,.47);
- vec3 guard=mix(natural,fiberColor.rgb,smoothstep(.64,.99,fiberColor.a));
- vec3 under=textureLod(coat,root/dim,.25).rgb;
- vec4 midTex=textureLod(coat,(p-d*.45-normal*sway*.35)/dim,.32);
- vec3 mid=mix(natural,midTex.rgb,smoothstep(.65,.99,midTex.a));
- vec3 color=mix(under,mid,.52+field.g*.46);
- color=mix(color,guard,clamp(.45+curl.r*.54+curl.g*.51,.08,.93));
- // Comb marks catch the light across the grain. A parted ridge darkens
- // the roots on the far side, then relaxes as its neighbours spring back.
- vec3 other=textureLod(wake,(p+vec2(13.,9.))/dim,0.).rgb*2.-1.;
- float rim=clamp(dot(w.xy-other.xy,vec2(1.,.83)),-.31,.31);
- float light=.10*across.x-.063*across.y+rim*.29-.145*w.z;
- color*=1.+light+activity*(curl.r*.095+curl.g*.14+field.b*.069);
- color+=vec3(1.,.78,.52)*(.066*lift+.048*abs(across.y))*max(.0,.62+curl.r);
- return mix(natural,color,mask*smoothstep(.0,.24,activity));
+ float lift=pile;
+ float energy=clamp(1.7*length(w.xy)+w.z+lift,0.,1.);
+ if(energy<.005)return natural;
+ vec3 lay=textureLod(grain,p/dim,0.).rgb;
+ float mask=lay.z;
+ if(mask<.01)return natural;
+ vec2 dir=lay.xy-.5;
+ dir/=max(.001,length(dir));
+ vec2 n=vec2(-dir.y,dir.x);
+ vec2 d=mask*(w.xy*44.-vec2(0.,31.)*lift);
+ vec2 ahead=(textureLod(wake,(p+vec2(13.,9.))/dim,0.).xy*255.-128.)/127.;
+ float rim=clamp(dot(w.xy-ahead,vec2(1.,.83)),-.35,.35);
+ vec2 mid=p-d*.51;
+ // Distinguish fine silver guard hairs from a slower, denser undercoat.
+ vec4 near=textureLod(coat,mid/dim,.02);
+ vec3 area=textureLod(coat,mid/dim,2.35).rgb;
+ vec3 detail=near.rgb-area;
+ float variation=clamp(dot(detail,vec3(1.05,2.,.95)),-.38,.38);
+ vec2 move=d*(.64+variation)+n*(variation*6.*energy);
+ vec4 top=textureLod(coat,(p-move)/dim,.12);
+ vec3 fresh=mix(near.rgb,top.rgb,.68);
+ vec3 color=mix(natural,fresh,smoothstep(.58,.99,min(near.a,top.a)));
+ float shade=.16*dot(w.xy,dir)-.056*dot(w.xy,n)+rim*.42-.13*w.z;
+ // Keep the exposed roots warm on light coats. Lifted black fur catches
+ // window reflections as well, even where the diffuse colour is near zero.
+ float albedo=dot(color,vec3(.32,.56,.12));
+ shade*=1.-.45*smoothstep(.58,.98,albedo);
+ color*=1.+shade;
+ color+=vec3(1.,.83,.61)*(.065*lift+.042*abs(dot(w.xy,n)))*(.67+variation)*(1.-.62*albedo);
+ return mix(natural,color,mask*smoothstep(.0,.23,energy));
 }
 vec3 peek(vec2 p,vec3 c){
   float left=1.-step(435.,p.x);
@@ -233,7 +236,10 @@ class Guides {
   constructor(){
     this.cells=new Float32Array(128*86*8)
     this.pixels=new Uint8Array(128*86*4)
+    this.previous=new Float32Array(128*86*2)
+    this.pads=new Float32Array(5*3)
     this.last=null
+    this.lift=new Float32Array(128*86)
   }
   update(s,dt){
     const {vx,vy,contact,tool}=s
@@ -248,47 +254,82 @@ class Guides {
     y+=lift*(105+49*Math.sin(y*.003))+s.arch*16*(1-face)
     const angle=tool==='hand'?s.turn+s.wrist:0,sn=Math.sin(angle),cs=Math.cos(angle)
     const brush=tool==='brush',speed=Math.hypot(vx,vy),len=Math.max(speed,395)
-    const pull=brush?1.23:.98, drag=brush?.74:.52
+    const pull=brush?1.13:1.10, drag=brush?.74:.62
+    // Project the five pads from the same knuckle pivots as the hand.
+    const pads=this.pads
+    if(!brush){
+      for(let digit=-2;digit<=2;digit++){
+        const i=(digit+2)*3
+        const thumb=digit===-2
+        const grip=Math.min(.94,s.curl+s.fingers*(.52+.45*Math.sin(s.time*14+digit*1.15)))*(thumb?.5:1)
+        const tip=thumb?196:digit===2?136:digit===0?10:45
+        const length=(thumb?402:286)-tip
+        const y=tip+116*(1-Math.cos(.62*grip))+(length-116)*(1-Math.cos(1.02*grip))
+        pads[i]=(thumb?-182+grip*34:digit*(86-16*grip))*.77
+        pads[i+1]=(y-48-s.curl*44)*.77
+        pads[i+2]=grip
+      }
+    }
     const dx=this.last?this.last.x-x:0,dy=this.last?this.last.y-y:0
     const dist=dx*dx+dy*dy+.01
     this.last=contact?{x,y}:null
-    const f=this.cells, p=this.pixels
-    const relax=Math.exp(-dt*(brush?.48:.99))
+    const f=this.cells,p=this.pixels
+    let x0=128,x1=0,y0=86,y1=0
+    const relax=Math.exp(-dt*(brush?.58:1.12))
+    const previous=this.previous
+    for(let i=0;i<f.length;i+=8){
+      previous[i/4]=f[i];previous[i/4+1]=f[i+1]
+    }
     const h=Math.min(dt,1/24)/3
     for(let i=0,j=0;i<f.length;i+=8,j+=4){
       let a=f[i],b=f[i+1],u=f[i+2],v=f[i+3],c=f[i+4],z=f[i+5]
       let a0=f[i+6]*relax,b0=f[i+7]*relax
       let pressure=0,tx=a0,ty=b0
+      const length=this.nap[j+2]/255
       if(contact){
         const rx=(i/8%128+.5)*12-x, ry=(Math.floor(i/1024)+.5)*1024/86-y
         const t=Math.max(0,Math.min(1,(rx*dx+ry*dy)/dist))
         const px=rx-t*dx,py=ry-t*dy
         let gx=px*cs+py*sn,gy=py*cs-px*sn
         if(Math.abs(gx)<255&&Math.abs(gy)<260){
-          let split=0
+          let splitX=0,splitY=0
           if(brush){
-            pressure=Math.exp(-gx*gx/9540-gy*gy/14300)
-            split=.21*Math.sin(gx*.24)
+            pressure=Math.exp(-gx*gx/9500-gy*gy/14800)
+            // Rolling bristles part fine lines, with each side curling away.
+            const track=(px*vy-py*vx)/len
+            const split=.15*Math.sin(track*.17)*pressure
+            splitX=split*vy/len;splitY=-split*vx/len
           }else{
-            // The pads compress together at the palm, then separate at the tips.
-            const pad=Math.round(Math.max(-2,Math.min(2,gx/47)))
-            const gap=gx-pad*47
-            const finger=gy-pad*pad*14+18-s.fingers*58
-            const print=Math.exp(-gap*gap/835-finger*finger/1950)
-            pressure=Math.min(1,print*.61+.87*Math.exp(-gx*gx/12500-(gy-45)**2/8500))
-            split=.33*print*gap/25
+            pressure=.87*Math.exp(-gx*gx/12600-(gy-98)**2/7900)
+            for(let j=0;j<15;j+=3){
+              const ax=gx-pads[j],ay=gy-pads[j+1]
+              const pad=Math.exp(-ax*ax/815-ay*ay/1320)
+              pressure+=pad*(.76+.22*pads[j+2])
+              splitX+=pad*ax*.024
+              splitY+=pad*(ay*.018-.34*pads[j+2])
+            }
+            const side=splitX
+            splitX=side*cs-splitY*sn;splitY=side*sn+splitY*cs
           }
-          pressure*=.35+.65*s.pressure
-          const amount=1-Math.exp(-dt*pressure*24)
-          const targetX=pull*vx/len+.40*px/100+split*cs
-          const targetY=pull*vy/len+.41*py/100+split*sn
+          pressure=Math.min(1,pressure)*(.38+.62*s.pressure)
+          const amount=1-Math.exp(-dt*pressure*26)
+          const targetX=pull*vx/len+.0045*px+splitX
+          const targetY=pull*vy/len+.0034*(py-36)+splitY
           a0+=amount*(drag*targetX-a0)
           b0+=amount*(drag*targetY-b0)
           tx=a0+(targetX-a0)*pressure
           ty=b0+(targetY-b0)*pressure
         }
       }
-      const stiffness=pressure*530+186,friction=17+pressure*14
+      // A tuft takes bending strain from its four nearest neighbours. Read
+      // the previous frame on both sides so ripples have no sweep bias.
+      const n=i/4
+      if(n>=256&&n<previous.length-256&&n%256>0&&n%256<254){
+        const couple=length*(1-pressure)*.36
+        tx+=couple*((previous[n-2]+previous[n+2]+previous[n-256]+previous[n+256])*.25-a)
+        ty+=couple*((previous[n-1]+previous[n+3]+previous[n-255]+previous[n+257])*.25-b)
+      }
+      const stiffness=pressure*730+196-length*49,friction=15+pressure*15
       for(let k=0;k<3;k++){
         u+=h*((tx-a)*stiffness-u*friction)
         v+=h*((ty-b)*stiffness-v*friction)
@@ -296,38 +337,141 @@ class Guides {
         a+=h*u;b+=h*v;c+=h*z
       }
       f[i]=a;f[i+1]=b;f[i+2]=u;f[i+3]=v;f[i+4]=c;f[i+5]=z;f[i+6]=a0;f[i+7]=b0
-      p[j]=Math.max(0,Math.min(255,Math.round(127.5+a*108)))
-      p[j+1]=Math.max(0,Math.min(255,Math.round(127.5+b*108)))
-      p[j+2]=Math.max(0,Math.min(255,Math.round(127.5+c*125)))
+      const slope=Math.max(0,-(a*(this.nap[j]-128)+b*(this.nap[j+1]-128))/127)
+      const lift=this.lift[j/4],target=Math.min(1,slope*1.42)*(1-.8*Math.max(0,c))
+      const raised=lift+(target-lift)*Math.min(1,dt*(target>lift?18:2.5))
+      this.lift[j/4]=raised
+      p[j+3]=Math.round(raised*255)
+      if(length>.1&&Math.abs(a)+Math.abs(b)+Math.abs(c)+raised>.02){
+        const col=i/8%128,row=Math.floor(i/1024)
+        x0=Math.min(x0,col);x1=Math.max(x1,col)
+        y0=Math.min(y0,row);y1=Math.max(y1,row)
+      }
+      p[j]=Math.max(0,Math.min(255,Math.round(128+a*108)))
+      p[j+1]=Math.max(0,Math.min(255,Math.round(128+b*108)))
+      p[j+2]=Math.max(0,Math.min(255,Math.round(128+c*125)))
     }
+    this.x=x0;this.y=y0
+    this.width=x1-x0+1;this.height=y1-y0+1
   }
 }
 
-// Seamless multi-scale clumps. Each layer has an independent length and
-// width, from fine filaments to coarse tufts. Built once, no frame noise.
-function fibers(){
-  let seed=423717
-  const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const map=document.createElement('canvas')
-  map.width=map.height=512
-  const g=map.getContext('2d')
-  g.fillStyle='#191919';g.fillRect(0,0,512,512)
-  g.globalCompositeOperation='lighter'
-  for(const [count,len,width,ink] of [[8500,43,.91,'#750000'],[880,85,4,'#005600'],[3000,53,1.8,'#000063']]){
-    g.strokeStyle=ink;g.lineCap='round'
-    for(let i=0;i<count;i++){
-      const x=random()*512,y=random()*512,r=len*(.38+.86*random())
-      const v=(random()-.5)*.38
-      g.lineWidth=width*(.43+random())
-      for(let a=0;a>=-512;a-=512)for(let b=0;b>=-512;b-=512){
-        g.beginPath();g.moveTo(x+a,y+b)
-        g.quadraticCurveTo(x+a+r*.64,y+b+r*(.05+v*.5),x+a+r,y+b+r*(.41+v))
-        g.stroke()
+// Measure the lay of the photographed coat once on selection. A row of
+// parallel hairs produces strong colour changes across it, weak changes
+// along it. Their local structure tensor tells us the axis, not its sign.
+// An anatomical prior resolves that ambiguity and fills low contrast areas.
+function furMap(cat) {
+  const canvas=document.createElement('canvas')
+  canvas.width=768;canvas.height=516
+  const c=canvas.getContext('2d')
+  c.drawImage(cat,0,0,768,516)
+  const image=c.getImageData(0,0,768,516).data
+  const cells=new Uint8Array(128*86*4)
+  const {min,max,sin,cos,atan2,hypot}=Math
+  const fade=x=>max(0,min(1,x))
+  for(let j=0;j<86;j++)for(let i=0;i<128;i++){
+    const x=(i+.5)*12,y=(j+.5)*1024/86
+    let dot=0,cross=0,total=0
+    for(let v=max(1,j*6-3);v<min(515,j*6+9);v++){
+      for(let u=max(1,i*6-3);u<min(767,i*6+9);u++){
+        const a=4*(768*v+u)+1
+        if(image[a+2]<215)continue
+        const dx=image[a+4]-image[a-4],dy=image[a+3072]-image[a-3072]
+        dot+=dy*dy-dx*dx;cross-=2*dx*dy;total+=dx*dx+dy*dy
       }
     }
+    const dx=x-435,dy=y-570
+    const face=1-fade((x-640)/185)
+    const angle=atan2(dy+75,dx)
+    const back=.23+.8*fade((y-185)/460)-.62*fade((315-y)/170)
+    const rest=atan2(sin(angle)*face+sin(back)*(1-face),cos(angle)*face+cos(back)*(1-face))
+    const weight=total*.38+800
+    const theta=.5*atan2(cross+sin(2*rest)*weight,dot+cos(2*rest)*weight)
+    const sign=cos(rest-theta)>=0?1:-1
+    const cheeks=fade((hypot(dx/305,dy/225)-.56)*2.1)
+    const ears=fade((hypot((Math.abs(dx)-234)/142,(y-336)/160)-.7)*2.5)
+    const paws=1-fade((y-803)/85)*fade((605-x)/175)
+    const length=min(cheeks,.08+.92*ears,.14+.86*paws)
+    const index=(j*128+i)*4
+    cells[index]=Math.round(128+127*sign*cos(theta))
+    cells[index+1]=Math.round(128+127*sign*sin(theta))
+    cells[index+2]=Math.round(length*255)
+    cells[index+3]=255
   }
-  return map
+  return cells
 }
+// Soft subpixel ribbons. The roots follow the skin. Only the free ends
+// lean with the wake. Only draw the region with active guides.
+const tuftVS=`#version 300 es
+precision highp float; precision highp sampler2D;
+uniform sampler2D coat;
+uniform sampler2D grain;
+uniform vec4 bounds;
+out vec2 local;
+out vec4 tint;
+out float bend;
+`+rig+`
+uint hash(uint v){
+ v^=v>>16;v*=0x7feb352du;v^=v>>15;v*=0x846ca68bu;v^=v>>16;
+ return v;
+}
+void main(){
+ int corner=gl_VertexID%6;
+ int index=gl_VertexID/6;
+ int cell=index/int(bounds.w);
+ int col=cell%int(bounds.z)+int(bounds.x);
+ int row=cell/int(bounds.z)+int(bounds.y);
+ uint key=hash(uint((row*128+col)*8+index%int(bounds.w)));
+ vec4 random=vec4(uvec4(key,key>>8,key>>16,key>>24)&255u)/255.;
+ vec2 uv=(vec2(float(col),float(row))+random.xy)/vec2(128,86);
+ vec4 wakeHere=textureLod(wake,uv,0.);
+ vec3 w=(wakeHere.xyz*255.-128.)/127.;
+ float raised=wakeHere.a;
+ float energy=clamp(length(w.xy)*1.56+w.z*.38+raised,0.,1.);
+ gl_Position=vec4(-2.,-2.,0.,1.);
+ if(energy<.026)return;
+ vec4 base=textureLod(coat,uv,1.);
+ vec3 lay=textureLod(grain,uv,0.).rgb;
+ if(base.a<.56||lay.z<.12)return;
+ vec2 direction=lay.xy-.5;
+ direction/=max(.001,length(direction));
+ vec2 normal=vec2(-direction.y,direction.x);
+ vec2 p=uv*size;
+ vec2 anchor=pose(p,w);
+ float scale=(.58+.65*random.w)*lay.z*(1.+body.w*.22);
+ float tuft=sin(dot(p,vec2(.054,.127)))+.52*sin(dot(p,vec2(-.168,.061)));
+ float twist=(random.z-.5)*.56+tuft*.124;
+ vec2 vector=direction*(34.-5.*raised)+normal*twist*32.+w.xy*41.-vec2(0.,35.+tuft*5.)*raised;
+ vector*=min(1.,61./max(length(vector),.1));
+ vec2 across=normalize(vec2(-vector.y,vector.x)+vec2(.001));
+ float t=corner==2||corner>=4?1.:0.;
+ float v=corner==0||corner==2||corner==4?-1.:1.;
+ float radius=4.15;
+ vec2 offset=vector*t*scale+across*v*radius;
+ gl_Position=vec4(anchor+offset*view.xy,0.,1.);
+ local=vec2(t,v);
+ bend=clamp(twist*1.48+.23*dot(normal,w.xy)+.23*raised,-.76,.76);
+ float glint=.083*raised+.085*max(-vector.y*.025,0.);
+ vec3 light=vec3(1.,.88,.72);
+ float bright=smoothstep(.43,.86,base.g);
+ vec3 color=base.rgb*(.855+.31*random.z-.13*w.z)+light*(glint+.045)*(random.w-.22)*(1.-bright*.73);
+ tint=vec4(color,base.a*energy*(.67+random.w*.26)*(1.-bright*.19));
+}`
+const tuftFS=`#version 300 es
+precision highp float;
+in vec2 local;
+in vec4 tint;
+in float bend;
+out vec4 frag;
+void main(){
+ float t=local.x;
+ float d=abs(local.y-4.*bend*t*(1.-t));
+ float width=.142+.083*(1.-t);
+ float aa=clamp(fwidth(local.y)*.62,.09,.62);
+ float coverage=(1.-smoothstep(max(0.,width-aa),width+aa,d))*min(1.,width/aa);
+ float taper=smoothstep(0.,.22,t)*(1.-smoothstep(.36,1.,t));
+ frag=vec4(tint.rgb,tint.a*coverage*taper);
+}`
 
 export function renderer(canvas,cat,tail,gaze,hand){
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false})
@@ -344,7 +488,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p))
    gl.useProgram(p)
    const u={}
-   for(let name of ['cast','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
+   for(let name of ['bounds','cast','coatId','elbow','dilation','palm','curl','light','grain','response','gaze','wake','view','body','limbs','head','night','eyes'])u[name]=gl.getUniformLocation(p,name)
    gl.uniform1i(u.wake,1);gl.uniform1i(u.gaze,2);gl.uniform1i(u.grain,3)
    return {p,u}
  }
@@ -359,7 +503,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    }
    return t
  }
- const fingers=program(handVS,handFS)
+ const fingers=program(handVS,handFS),tufts=program(tuftVS,tuftFS)
  const shadowFS=`#version 300 es
  precision highp float;precision highp sampler2D;
  uniform sampler2D coat;
@@ -375,11 +519,19 @@ export function renderer(canvas,cat,tail,gaze,hand){
  const arm=texture(hand)
  let coat=texture(cat)
  const band=texture(tail)
- gl.activeTexture(gl.TEXTURE3);texture(fibers())
- for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.REPEAT)
+ gl.activeTexture(gl.TEXTURE3)
+ texture()
+ function uploadNap(image){
+   gl.activeTexture(gl.TEXTURE3)
+   const nap=furMap(image)
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,86,0,gl.RGBA,gl.UNSIGNED_BYTE,nap)
+   return nap
+ }
+ let slow=0,throttled=false
+ const guides=new Guides()
+ guides.nap=uploadNap(cat)
  gl.activeTexture(gl.TEXTURE2);let eyes=texture(gaze);gl.activeTexture(gl.TEXTURE1);texture()
  gl.activeTexture(gl.TEXTURE0)
- const guides=new Guides()
  function buffer(data){
    const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b)
    gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW)
@@ -411,7 +563,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.deleteTexture(coat);gl.deleteTexture(eyes)
      gl.activeTexture(gl.TEXTURE2);eyes=texture(s.gaze)
      gl.activeTexture(gl.TEXTURE0);coat=texture(s.cat);cat=s.cat
-     guides.cells.fill(0);guides.last=null
+     guides.cells.fill(0);guides.last=null;guides.lift.fill(0);guides.nap=uploadNap(cat)
    }
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.COLOR_BUFFER_BIT)
@@ -449,6 +601,18 @@ export function renderer(canvas,cat,tail,gaze,hand){
    gl.drawElements(gl.TRIANGLES,40*72,gl.UNSIGNED_SHORT,0)
    use(skin,mesh,2,coat)
    gl.drawArrays(gl.TRIANGLE_STRIP,0,grid.length/2)
+   // Reduce only the guard-hair overlay on consistently slow hardware.
+   slow=Math.max(0,Math.min(16,slow+(dt>.030?1:-.4)))
+   if(slow>=12)throttled=true
+   if(slow<=1)throttled=false
+   if(guides.width>0){
+     use(tufts,mesh,2,coat)
+     const density=throttled?1:canvas.width*s.scale/w>.6?6:4
+     gl.uniform4f(tufts.u.bounds,guides.x,guides.y,guides.width,density)
+     gl.disableVertexAttribArray(0)
+     gl.drawArrays(gl.TRIANGLES,0,guides.width*guides.height*6*density)
+     gl.enableVertexAttribArray(0)
+   }
    use(plume,curve,4,band)
    gl.drawElements(gl.TRIANGLES,60*72,gl.UNSIGNED_SHORT,40*72*2)
    // Replay one anonymous stroke from across the bed. Use the same articulated
