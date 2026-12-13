@@ -1,7 +1,7 @@
-import {spineRenderer} from './tumble.js?v=e535dd0a9a34'
-import {stalkRig,stalkCut} from "./mouse.js?v=e535dd0a9a34"
-import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=e535dd0a9a34'
-import {tailColor} from './tails.js?v=e535dd0a9a34'
+import {spineRenderer} from './tumble.js?v=31c1bb4e73d5'
+import {stalkRig,stalkCut} from "./mouse.js?v=31c1bb4e73d5"
+import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=31c1bb4e73d5'
+import {tailColor} from './tails.js?v=31c1bb4e73d5'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec3 warning;

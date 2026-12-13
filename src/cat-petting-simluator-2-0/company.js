@@ -42,8 +42,12 @@ export function company(cats,names,s,motion){
   }
   function sort(){
     if(!rooms||inside||picker.contains(document.activeElement))return
-    const score=i=>rooms[cats[i]]?rooms[cats[i]].up-rooms[cats[i]].down:0
-    const order=cats.map((_,i)=>i).sort((a,b)=>score(b)-score(a)||a-b)
+    // Compare the full fractions. Use participation only for exact ties.
+    const ranks=cats.map((name,i)=>{
+      const {up=0,down=0}=rooms[name]||{}
+      return {i,ratio:up+down?up/(up+down):-1,votes:up+down}
+    })
+    const order=ranks.sort((a,b)=>b.ratio-a.ratio||b.votes-a.votes||a.i-b.i).map(r=>r.i)
     if(order.every((i,j)=>picker.children[j]===portraits[i]))return
     const old=portraits.map(p=>[p.offsetLeft,p.offsetTop])
     for(const i of order)picker.append(portraits[i])
@@ -76,8 +80,9 @@ export function company(cats,names,s,motion){
       const r=rooms[cats[i]]
       if(!r)continue
       p.classList.toggle('active',r.count>Number(r.self))
-      p.dataset.tip=names[i]+(r.count?' · '+r.count+' petting':'')
-      p.setAttribute('aria-label',labels[i]+', '+r.count+' petting, '+r.up+' upvotes, '+r.down+' downvotes')
+      const approval=r.up+r.down?' · '+Math.round(100*r.up/(r.up+r.down))+'% upvoted':''
+      p.dataset.tip=names[i]+approval+(r.count?' · '+r.count+' petting':'')
+      p.setAttribute('aria-label',labels[i]+approval+', '+r.count+' petting, '+r.up+' upvotes, '+r.down+' downvotes')
     }
     bar.hidden=false
   }

@@ -29,16 +29,16 @@ export function hiss(ctx,output){
   }
   source.onended=()=>breath.disconnect()
   source.start(t)
+  return source
 }
 
-// A single backwards stroke is only a warning. Repeating it before the
-// cat relaxes, or tugging her tail, earns a swat. This is local to one hand.
+// Only a sustained, deliberate tail pull after a visible warning reaches here.
 export function protest(s,sound){
   if(s.kittens||s.roll||s.watch||s.zoom||s.time-s.protestAt<7)return
   s.protestAt=s.time
   s.swipeDir=Math.tanh((s.x-710)/270)
   s.purr=0;s.trust*=.22
-  if(sound.enabled&&sound.ctx?.state==='running')hiss(sound.ctx,sound.master)
+  if(sound.enabled&&sound.ctx?.state==='running')s.hissSound=hiss(sound.ctx,sound.master)
 }
 
 export function flinch(s,reduce){
@@ -52,5 +52,12 @@ export function flinch(s,reduce){
   const pulse=(t,w)=>Math.exp(-(((age-t)/w)**2))
   s.strike=pulse(.211,.09)-.33*pulse(.085,.04)-.13*pulse(.372,.10)
   s.recoil=128*pulse(.31,.13)+19*pulse(.5,.145)
-  s.pawR=Math.max(s.pawR,1.62*s.strike)
+  // Only Marmalade has the raised-paw pose. Other coats brace without
+  // stretching a planted foot below the blanket or swapping their artwork.
+  if(s.catId!==0||!s.warningArt){
+    s.earL=Math.max(s.earL,.9*s.hiss)
+    s.earR=Math.max(s.earR,1.05*s.hiss)
+    s.recoil*=.36
+    s.strike=0
+  }
 }

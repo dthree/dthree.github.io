@@ -1,11 +1,11 @@
-import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=e535dd0a9a34'
-import {protest,flinch} from './hiss.js?v=e535dd0a9a34'
-import {kittenNose,kittenShadow} from './kittens.js?v=e535dd0a9a34'
-import {visit,drawVisitor} from './mouse.js?v=e535dd0a9a34'
-import {company} from './company.js?v=e535dd0a9a34'
-import {renderer} from './coat.js?v=e535dd0a9a34'
-import {Sound} from './sound.js?v=e535dd0a9a34'
-import {atmosphere} from './dream.js?v=e535dd0a9a34'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=31c1bb4e73d5'
+import {protest,flinch} from './hiss.js?v=31c1bb4e73d5'
+import {kittenNose,kittenShadow} from './kittens.js?v=31c1bb4e73d5'
+import {visit,drawVisitor} from './mouse.js?v=31c1bb4e73d5'
+import {company} from './company.js?v=31c1bb4e73d5'
+import {renderer} from './coat.js?v=31c1bb4e73d5'
+import {Sound} from './sound.js?v=31c1bb4e73d5'
+import {atmosphere} from './dream.js?v=31c1bb4e73d5'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -21,7 +21,7 @@ resetTurn(s)
 const reduced=()=>motion.matches
 const shadow=$('shadow').getContext('2d'), sky=air.getContext('2d')
 let render,mask,handle,last=0,beat=0,lastPet=-20,earTime=-5,earSide=1,
-    boop=-4,tailTime=-4,swat=-2,swatSide=0,tailGrip=-1,keyboard='',keyTime=0,
+    boop=-4,tailTime=-4,swat=-2,swatSide=0,tailGrip=-1,gripX=0,gripY=0,keyboard='',keyTime=0,
     pointer=null,started=false,full=false,angle=0,tipX=0,tipY=0
 const preloaded=['marmalade','tail','gaze','reach','brush','feather','nip'].map(name=>{
   const img=new Image();img.src='assets/'+name+'.webp';return img
@@ -69,7 +69,8 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     friends.select()
     s.trust=s.dream=s.purr=s.patience=s.alert=0
     nearNose=false;nipTime=boop=lastPet=ruffled=-20
-    s.protestAt=-20;s.hiss=0
+    s.hissSound?.stop();s.hissSound=null
+    s.protestAt=-20;s.hiss=s.recoil=s.strike=s.tx=s.ty=0
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
     stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':id?otherLabel.replace('Marmalade',names[id]):stageLabel)
@@ -176,8 +177,10 @@ function begin(){
   if(dragCounted)friends.touch(true,true)
   started=true;$('hint').style.opacity='0'
   if(s.kittens)s.kittenTap={time:s.time,x:s.x,y:s.y,tool:s.tool}
-  tailGrip=s.tool==='hand'?onTail(s.x,s.y):-1
-  if(tailGrip>=0)tailTime=s.time
+  tailGrip=s.tool==='hand'&&!s.roll&&!s.hiss?onTail(s.x,s.y):-1
+  if(tailGrip>=0){
+    gripX=s.x;gripY=s.y;s.patience=0;tailTime=s.time
+  }
   if((s.kittens?kittenNose(s.x,s.y)<76:hypot(s.x-435,s.y-683)<85)&&s.tool==='hand'){
     boop=s.time
   }
@@ -464,17 +467,30 @@ function move(dt){
   const cheek=face&&y>470&&Math.abs(x-435)>160
   const whisker=face&&hypot((x-430)*.66,y-757)<89
   const back=!s.roll&&!s.hiss&&!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
-  const teasing=down&&tailGrip>=0
+  // Only deliberate displacement from the original press counts. The cat's
+  // own swishing, stationary presses and keyboard play cannot provoke her.
+  const holding=down&&tailGrip>=0
+  const teasing=holding&&!keyboard&&!s.watch&&!s.roll&&!s.zoom&&!s.nip&&!s.sniff&&
+    hypot(x-gripX,y-gripY)>205&&!hit(x,y)
   const rub=clamp(speed/560)
   const backwards=s.against||(s.against===undefined&&x>745?clamp(-vx*dt,0,48):0)
-  if(!s.roll&&!s.kittens&&s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
+  if(!s.roll&&!s.kittens&&s.contact&&!holding&&!whisker&&!cheek&&x>720&&hit(x,y)&&!s.watch&&s.zoom<.02&&t-ruffled>1.8){
     friction=backwards?friction+backwards:Math.max(0,friction-340*dt)
-    if(friction>62){
-      if(t-ruffled<7)protest(s,sound)
+    if(friction>106){
       ruffled=tailTime=t;glance=clamp((x-435)/380,-1,1)
       friction=0;s.purr*=.25
     }
   }else friction=0
+  if(teasing){
+    const prev=s.patience
+    s.patience+=dt
+    if(prev<.34&&s.patience>=.34){
+      ruffled=tailTime=earTime=t;glance=earSide=1;s.purr=0
+    }
+    if(s.patience>=1.18){
+      protest(s,sound);tailGrip=-1;ruffled=tailTime=t;s.patience=0
+    }
+  }else s.patience=0
   const age=t-ruffled
   const warning=clamp(age*14)*clamp((1.12-age)*4)
   s.glare=warning*clamp((age-.06)*7)*.96
@@ -482,9 +498,6 @@ function move(dt){
   ease('chin',whisker?.78+.22*rub:0,whisker?7:2.9)
   ease('rump',back?(.66+.34*rub)*clamp((x-910)/251):0,back?6:2.35)
   ease('bliss',whisker||cheek||back?.65+.35*rub:0,3)
-  s.patience=clamp(s.patience+dt*(teasing?.64+rub*.22:-.58))
-  if(teasing&&s.patience>.36&&t-tailTime>.59){tailTime=t;earTime=t;earSide=1}
-  if(teasing&&s.patience>.74){protest(s,sound);tailGrip=-1;ruffled=t}
   if(s.contact&&(!hover||speed>28||t-lastPet<.18)&&!teasing&&s.patience<.4&&warning<.1){
     const calm=clamp(speed/400,.24,1)*(1-clamp((speed-1270)/2400)*.83)
     if(!hover||speed>28)lastPet=t
