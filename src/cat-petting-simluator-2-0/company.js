@@ -110,7 +110,7 @@ export function company(cats,names,s,motion){
       failures=retry=0
       if(vote===pending.get(cat))pending.delete(cat)
       const all=$('lovers')
-      const combined=Number.isInteger(data.total)
+      const combined=Number.isInteger(data.total)&&data.total>=Math.max(...Object.values(data.rooms).map(r=>r.count))&&now()>=Date.parse('2026-12-13T01:09:10Z')
       const total=combined?data.total:Object.values(data.rooms).reduce((n,r)=>n+r.count,0)
       all.textContent=total.toLocaleString('en-US')+(total===1?' cat lover':' cat lovers')
       all.title=combined?'People petting any cat in the last 3 minutes':'Sum of active visitors per cat in the last 3 minutes'
