@@ -65,7 +65,7 @@ header.site .name {
   font-weight: 600;
 }
 
-header.site { display: flex; justify-content: space-between; align-items: baseline; }
+header.site { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; align-items: baseline; }
 header.site nav { display: flex; gap: 1.4rem; }
 header.site nav a { color: var(--muted); text-decoration: none; transition: color 0.15s; }
 header.site nav a:hover { color: var(--text); }
@@ -352,4 +352,8 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
   header.site { padding-top: 1.75rem; padding-bottom: 2.5rem; }
   .post-list .title { font-size: 1.3rem; }
   .post-link { flex-direction: column; gap: 0.2rem; }
+}
+
+@media (max-width: 24rem) {
+  header.site nav { gap: 0.8rem; }
 }

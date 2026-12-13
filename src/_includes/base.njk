@@ -39,6 +39,7 @@
         <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9.5 5 5"/><path d="m21 9.5-5 5"/></svg>
       </button>{% endif %}
       <a href="{{ page.url | root }}"{% if page.url == "/" %} aria-current="page"{% endif %}>Home</a>
+      <a href="{{ page.url | root }}webtoys/"{% if page.url == "/webtoys/" %} aria-current="page"{% endif %}>Webtoys</a>
       <a href="{{ page.url | root }}about/"{% if page.url == "/about/" %} aria-current="page"{% endif %}>About</a>
     </nav>
   </header>
