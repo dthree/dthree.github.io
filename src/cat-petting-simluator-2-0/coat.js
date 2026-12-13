@@ -1,9 +1,9 @@
-import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=5fe666003bac'
-import {tailColor} from './tails.js?v=5fe666003bac'
+import {kittenRig,kittenEyes,kittenFur,kittenFrame} from './kittens.js?v=d7ce63c075dc'
+import {tailColor} from './tails.js?v=d7ce63c075dc'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
-uniform vec2 response;
+uniform vec4 response; // rump, chin, cheek pressure and side
 uniform vec4 body; // inhale, arch, neck tilt, fluff
 uniform vec4 limbs; // ears, left and right forelegs
 uniform vec4 head; // nuzzle displacement, nose twitch, alertness
@@ -29,7 +29,9 @@ vec2 pose(vec2 p,vec3 comb){
   float chin=response.y*face;
   q.y-=chin*(18.+34.*bell((a-vec2(0,105))/vec2(240,149)));
   q.x+=chin*a.x*.027;
-  q+=face*(head.xy+body.z*vec2(-a.y,a.x));
+  // The jaw rolls into the rub while the forefeet stay planted.
+  float anchored=1.-.86*response.z*smoothstep(703.,894.,p.y);
+  q+=face*anchored*(head.xy+body.z*vec2(-a.y,a.x));
   q.y+=head.z*bell((a-vec2(0,102))/vec2(62,60));
   vec2 ear=vec2(abs(a.x)-246.,a.y+240.);
   float lobe=bell(ear/vec2(135,155));
@@ -46,7 +48,8 @@ vec2 pose(vec2 p,vec3 comb){
     vec2 under=textureLod(wake,vec2(cheek,702.)/size,0.).xy;
     vec2 over=textureLod(wake,vec2(cheek,783.)/size,0.).xy;
     vec2 sweep=((under+over)*127.5-128.)/127.;
-    q+=sweep*vec2(12.,39.)*fan*smoothstep(70.,365.,reach);
+    float press=response.z*max(0.,sign(a.x)*response.w);
+    q+=(sweep*vec2(12.,39.)-press*vec2(sign(a.x)*11.,14.))*fan*smoothstep(70.,365.,reach);
   }
   q+=(comb.xy*10.+vec2(0.,13.*comb.z))*(1.-face*.72)*(1.-fan);
   return project(q);
@@ -296,14 +299,19 @@ class Guides {
     const {vx,vy,contact,tool}=s
     // Map the pads back onto the moving spine, rather than denting the
     // coat where the animal used to be before it leaned into the hand.
-    let x=s.x,y=s.y
+    const n=s.nuzzle
+    let x=s.x+n.dx,y=s.y+n.dy
     const face=s.kittens?0:Math.max(0,Math.min(1,(800-x)/240))
     x-=s.lean*face
     y-=s.raise*face
+    if(n.push&&x<815&&y<840){
+      x-=n.x-n.tilt*(s.y-586)
+      y-=n.y+n.tilt*(s.x-436)
+    }
     const lift=s.kittens?0:s.rump*Math.max(0,Math.min(1,(x-760)/570))
     x+=35*lift
     y+=lift*(105+49*Math.sin(y*.003))+(s.kittens?0:s.arch*16*(1-face))
-    const angle=tool==='hand'?s.turn+s.wrist:0,sn=Math.sin(angle),cs=Math.cos(angle)
+    const angle=tool==='hand'?s.turn+s.wrist+n.wrist:0,sn=Math.sin(angle),cs=Math.cos(angle)
     const brush=tool==='brush',speed=Math.hypot(vx,vy),len=Math.max(speed,395)
     const pull=brush?1.13:1.10, drag=brush?.74:.62
     // Project the fingertip pads from the same knuckle pivots as the hand.
@@ -668,6 +676,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    }
    gl.viewport(0,0,canvas.width,canvas.height)
    gl.clear(gl.COLOR_BUFFER_BIT)
+   const nudge=s.nuzzle
    guides.update(s,dt)
    gl.activeTexture(gl.TEXTURE1)
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,86,0,gl.RGBA,gl.UNSIGNED_BYTE,guides.pixels)
@@ -678,10 +687,10 @@ export function renderer(canvas,cat,tail,gaze,hand){
      if(litter&&u.litter)gl.uniform4fv(u.litter,litter)
      gl.uniform1f(u.coatId,s.catId);gl.uniform1f(u.elbow,s.elbow)
      gl.uniform4f(u.view,2*s.scale/w,-2*s.scale/h,2*(s.left+dx*s.scale)/w-1,1-2*(s.top+dy*s.scale)/h)
-     gl.uniform2f(u.response,s.rump,s.chin)
-     gl.uniform4f(u.body,s.breath,s.arch,s.tilt,s.fluff)
+     gl.uniform4f(u.response,s.rump,s.chin,nudge.push,nudge.side)
+     gl.uniform4f(u.body,s.breath,s.arch+.37*nudge.push,s.tilt+nudge.tilt,s.fluff)
      gl.uniform4f(u.limbs,s.earL,s.earR,s.pawL,s.pawR)
-     gl.uniform4f(u.head,s.lean,s.raise,s.nose,s.alert)
+     gl.uniform4f(u.head,s.lean+nudge.x,s.raise+nudge.y,s.nose,s.alert)
      gl.uniform4f(u.eyes,s.lookX,s.lookY,s.alert,s.glare||0)
      gl.uniform1f(u.night,s.night);gl.uniform1f(u.dilation,Math.max(s.zoom,s.watch*.9))
      gl.bindTexture(gl.TEXTURE_2D,tex)
@@ -728,7 +737,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    if(s.visible&&s.reach>.008){
      use(fingers,mesh,2,arm)
      const {u}=fingers
-     gl.uniform4f(u.palm,s.x,s.y+188*(1-s.reach),s.turn,s.wrist)
+     gl.uniform4f(u.palm,s.x+nudge.dx,s.y+nudge.dy+188*(1-s.reach),s.turn,s.wrist+nudge.wrist)
      gl.uniform4f(u.curl,s.curl,s.fingers,s.time,s.pressure)
      const level=Math.max(0,Math.log2(w/(canvas.width*s.scale*.78)))
      const extra=Math.max(.35,(h/s.scale-1080)/340)
@@ -758,6 +767,6 @@ function simple(canvas,cat,tail,hand){
    if(!s.kittens)drawTail(0,40)
    c.drawImage(s.cat||cat,s.lean*.4,s.raise*.4-s.breath*8,1536,1024+s.breath*8)
    if(!s.kittens)drawTail(40,100)
-   if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x,s.y);c.rotate(s.turn);c.drawImage(s.hand||hand,-250,-66,500,1500);c.restore()}
+   if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x+s.nuzzle.dx,s.y+s.nuzzle.dy);c.rotate(s.turn+s.nuzzle.wrist);c.drawImage(s.hand||hand,-250,-66,500,1500);c.restore()}
  }
 }

@@ -1,9 +1,9 @@
-import {kittenNose,kittenShadow} from './kittens.js?v=5fe666003bac'
-import {visit,drawVisitor} from './mouse.js?v=5fe666003bac'
-import {company} from './company.js?v=5fe666003bac'
-import {renderer} from './coat.js?v=5fe666003bac'
-import {Sound} from './sound.js?v=5fe666003bac'
-import {atmosphere} from './dream.js?v=5fe666003bac'
+import {kittenNose,kittenShadow} from './kittens.js?v=d7ce63c075dc'
+import {visit,drawVisitor} from './mouse.js?v=d7ce63c075dc'
+import {company} from './company.js?v=d7ce63c075dc'
+import {renderer} from './coat.js?v=d7ce63c075dc'
+import {Sound} from './sound.js?v=d7ce63c075dc'
+import {atmosphere} from './dream.js?v=d7ce63c075dc'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -351,6 +351,52 @@ function listen(t,side){
   const tick=ear.again?.54*exp(-((a-.38-ear.hold)**2)/.004):0
   return ear.strength*(swivel+.33*sin(22*a)*exp(-5*a)+tick-.4*sin(10*after)*exp(-3.7*after))
 }
+function nuzzle(s,dt,reduced){
+  const n=s.nuzzle??={cat:s.catId,age:0,push:0,v:0,give:0,side:0,paused:0}
+  const chin=s.y>706&&Math.hypot((s.x-435)*.69,s.y-762)<86
+  const cheek=Math.abs(s.x-435)
+  const spot=chin||cheek>153&&cheek<329&&s.y>519&&s.y<803
+  const speed=Math.hypot(s.vx,s.vy)
+  const side=s.x<435?-1:1
+  const stop=reduced||s.kittens||s.roll>0||s.hiss>0||s.glare>0||s.zoom>0||s.watch>0||s.nip>0||
+    (s.tool!=='hand'&&s.tool!=='brush')||n.cat!==s.catId
+  if(stop){
+    n.age=n.push=n.v=n.give=n.side=n.paused=0
+    n.cat=s.catId
+  }
+  const touch=!stop&&s.contact&&spot&&speed<795
+  if(!n.side&&touch){n.side=side;n.chin=chin}
+  const same=touch&&(n.chin?chin:!chin&&side===n.side)
+  // A light rub earns one lean. A pause lets her finish it under her own
+  // weight. Staying still cannot start a repeating head bob.
+  if(same)n.age=Math.min(.53,n.age+dt*(speed<28&&s.pressure<.7?.58:1))
+  else n.age=Math.max(0,n.age-3*dt)
+  if(!same||speed>60)n.paused=0
+  else n.paused=Math.min(1,n.paused+dt)
+  const set=Math.max(0,Math.min(1,(n.age-.24)/.17))
+  const follow=.35*Math.exp(-(((n.paused-.26)/.18)**2))
+  const goal=set*(.79+follow)*(.82+.18*s.pressure)*(same?1:.43)
+  // Coupled neck and wrist, in that order. Only the drawn tool gives way.
+  for(let i=0;i<3;i++){
+    n.v+=(154*(goal-n.push)-19*n.v)*dt/3
+    n.push+=n.v*dt/3
+    n.give+=((same?n.push:0)-n.give)*dt*4
+  }
+  if(!same&&n.age===0&&Math.abs(n.push)<.008)n.side=n.v=n.push=n.give=0
+  const p=n.push
+  n.x=n.side*p*(n.chin?14:46)
+  n.y=-p*(n.chin?23:14)
+  n.tilt=-n.side*p*(n.chin?.073:.166)
+  n.dx=n.side*n.give*(n.chin?11:32)
+  n.dy=-n.give*(n.chin?37:26)
+  n.wrist=-n.side*n.give*.094
+  if(p>0){
+    const paw=n.side<0?'pawL':'pawR'
+    s[paw]=Math.min(1.5,s[paw]+.34*p)
+    s[n.side<0?'earL':'earR']-=.29*p
+  }
+  return n
+}
 function move(dt){
   const t=s.time,k=reduced()?0:1
   const ease=(key,target,rate)=>s[key]+= (target-s[key])*(1-exp(-dt*rate))
@@ -476,6 +522,7 @@ function move(dt){
   }
   tail(dt)
 
+  const n=nuzzle(s,dt,!k)
   const show=down&&tool!=='hand'
   prop.hidden=!show;stage.classList.toggle('busy',show||down&&s.visible)
   if(show){
@@ -483,7 +530,7 @@ function move(dt){
     const roll=tool==='feather'?clamp(s.vx*.023,-56,56):clamp((x-800)*.018+s.vx*.006,-27,23)
     angle=mix(angle,roll,1-exp(-dt*9))
     prop.style.width=w+'px'
-    prop.style.transform='translate('+(s.left+s.x*s.scale)+'px,'+(s.top+s.y*s.scale)+'px) rotate('+angle+'deg) scale('+(s.contact?.96:1)+')'
+    prop.style.transform='translate('+(s.left+(s.x+n.dx)*s.scale)+'px,'+(s.top+(s.y+n.dy)*s.scale)+'px) rotate('+(angle+57*n.wrist)+'deg) scale('+(s.contact?.96:1)+')'
   }
 }
 function cast(){
