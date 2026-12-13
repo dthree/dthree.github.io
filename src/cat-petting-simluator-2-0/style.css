@@ -106,3 +106,53 @@ header{align-items:flex-start}
 .brand{position:relative}
 .brand:before{content:'';position:absolute;z-index:-1;inset:-120px -35% -90px -60%;background:radial-gradient(ellipse,#fff1d9c9 8%,#fff1d98c 37%,transparent 71%)}
 .night .brand:before{background:radial-gradient(ellipse,#102239b8 8%,#10223980 37%,transparent 71%)}
+
+/* Shared cat room */
+#company{position:relative;display:flex;align-items:center;pointer-events:auto;margin:0 16px 0 auto;height:46px;padding:3px 5px 3px 17px;gap:2px;
+  background:var(--glass);border:1px solid var(--rim);box-shadow:var(--elev);backdrop-filter:blur(22px);
+  border-radius:50px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#visitors{display:flex;align-items:center;gap:10px;padding:0 16px 0 0;margin-right:4px;border-right:1px solid #94501e42;line-height:24px}
+.night #visitors{border-color:#fff4df47}
+#visitors i,#cats .active:before{content:'';width:8px;height:8px;background:#ae805a;border-radius:50%;box-shadow:0 0 0 3px #b890671c}
+#cats .active:before,#visitors.active i{background:#45945e;box-shadow:0 0 0 3px #44945221}
+.night #visitors.active i,.night #cats .active:before{background:#8fe5b1}
+#cats .active:before{position:absolute;z-index:1;bottom:4px;right:4px;width:9px;height:9px;box-shadow:0 0 0 2px var(--glass)}
+#company button{height:36px;width:auto;min-width:46px;border-radius:24px;display:flex;gap:2px;justify-content:center;padding:0 9px 0 6px;font-weight:650}
+#company svg{width:20px;height:20px;stroke-width:2.3}
+#company button:after{top:calc(100% + 12px);bottom:auto}
+#company button:hover{background:var(--wash)}
+#company #up[aria-pressed=true]{background:#a74725;color:#fff8eb}
+#company #down[aria-pressed=true]{background:#495f78;color:#fff8eb}
+#notice{pointer-events:none;position:absolute;z-index:3;bottom:calc(110px + env(safe-area-inset-bottom));left:50%;transform:translate(-50%);font-size:13px;background:var(--glass);padding:9px 14px;border-radius:18px;text-align:center;width:max-content;max-width:95%}
+#notice:empty{display:none}
+@media(max-width:980px),(max-height:540px){
+  #company{font-size:13px;margin-right:9px;height:40px;padding:1px 3px 1px 12px;gap:0}
+  #visitors{gap:7px;padding-right:9px;margin-right:3px}
+  #company button{padding:0 6px 0 4px;min-width:39px}
+}
+@media(max-width:890px) and (min-height:541px),(max-width:719px) and (max-height:540px){
+  #company{position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 18px);margin:0;height:44px;max-width:calc(100vw - 14px);padding-left:14px}
+  #company button{min-width:44px;height:38px}
+  #company button:after{display:none}
+}
+@media(max-height:540px) and (min-width:720px){
+  h1{font-size:min(2.34vw,21px)}
+  #started{font-size:11px}
+}
+@media(max-height:540px) and (max-width:719px){
+  #company{height:38px;top:calc(100% + 4px)}
+  #company button{height:34px}
+}
+@media(max-width:519px) and (min-height:491px){#notice{bottom:calc(156px + env(safe-area-inset-bottom))}}
+@media(max-width:359px){#company{font-size:12px}#visitors{padding-right:6px}#company svg{width:17px}}
+@media(max-width:890px) and (max-height:720px){
+  #room:has(#company:not([hidden])) #hint{display:none}
+}
+@media(max-width:719px) and (min-width:590px) and (max-height:540px){
+  h1{font-size:16px;max-width:180px;gap:4px}
+  h1 svg{flex:none}
+  h1 span{max-width:120px}
+  #started{font-size:10px;max-width:165px}
+  #company{position:relative;top:auto;left:auto;transform:none;max-width:none;margin:0 7px 0 auto}
+  #company button{min-width:34px;padding:0 4px 0 2px}
+}

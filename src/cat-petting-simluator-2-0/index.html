@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
 <link rel="preload" as="image" href="assets/marmalade.webp">
-<link rel="stylesheet" href="style.css?v=f8c650639575">
+<link rel="stylesheet" href="style.css?v=c6a5470deaeb">
 </head>
 <body>
 <main id="room">
@@ -23,6 +23,15 @@
   <header>
     <div class="brand"><h1><svg viewBox="0 0 62 42" aria-hidden="true"><path d="M9 21Q7 16 9 10L17 15Q22 13 26 15L32 9L33 20C38 28 31 33 21 33C11 33 4 29 9 21ZM13 24Q15 26 17 24M24 24Q26 26 28 24M20 28h1M32 12C47 -3 62 17 55 29C51 36 40 36 36 32C33 28 37 24 41 26C49 30 51 22 47 19M4 24L8 25M3 28h5"/></svg><span>Cat petting simulator <em>2.0</em></span></h1>
     <time id="started" datetime="2026-12-13T00:04:07.182Z"></time></div>
+    <div id="company" role="group" aria-label="Petting and votes" hidden>
+      <span id="visitors" title="People who petted this cat in the last three minutes"><i></i><span id="together" aria-live="polite"></span></span>
+      <button id="up" aria-pressed="false" data-tip="Upvote">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 10 11 4 17 10M11 4v14"/></svg><span>0</span>
+      </button>
+      <button id="down" aria-pressed="false" data-tip="Downvote">
+        <svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 12 11 18 17 12M11 18V4"/></svg><span>0</span>
+      </button>
+    </div>
     <nav aria-label="Room">
       <button id="sound" aria-label="Sound" aria-pressed="true" data-tip="Mute">
         <svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z"/><path class="on" d="M15.5 8.5Q18.6 12 15.5 15.5M18.5 5.5Q24 12 18.5 18.5"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
@@ -69,9 +78,10 @@
       </button>
     </div>
   </div>
+  <span id="notice" role="status"></span>
   <div role="status" id="status"></div>
 </main>
-<script type="module" src="picker.js?v=f8c650639575"></script>
-<script type="module" src="main.js?v=f8c650639575"></script>
+<script type="module" src="picker.js?v=c6a5470deaeb"></script>
+<script type="module" src="main.js?v=c6a5470deaeb"></script>
 </body>
 </html>

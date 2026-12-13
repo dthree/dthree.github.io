@@ -1,6 +1,7 @@
-import {renderer} from './coat.js?v=f8c650639575'
-import {Sound} from './sound.js?v=f8c650639575'
-import {atmosphere} from './dream.js?v=f8c650639575'
+import {company} from './company.js?v=c6a5470deaeb'
+import {renderer} from './coat.js?v=c6a5470deaeb'
+import {Sound} from './sound.js?v=c6a5470deaeb'
+import {atmosphere} from './dream.js?v=c6a5470deaeb'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -31,6 +32,7 @@ function load(){
 }
 const cats=['marmalade','fig','pearl','maple']
 const names=['Marmalade','Fig','Pearl','Maple']
+const friends=company(cats,names,s,motion)
 const stageLabel=stage.getAttribute('aria-label').replace('ginger ','')
 let choice=0
 window.addEventListener('choosecat',async ({detail:name})=>{
@@ -49,6 +51,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     ctx.drawImage(cat,0,0,384,256)
     mask=ctx.getImageData(0,0,384,256).data
     s.cat=cat;s.gaze=gaze;s.catId=id
+    friends.select()
     s.trust=s.dream=s.purr=s.patience=s.alert=0
     nearNose=false;nipTime=boop=lastPet=-20
     earTime=s.time;tailTime=s.time
@@ -263,7 +266,7 @@ function tail(dt){
   }
 }
 let nipTime=-12,nearNose=false
-let oldX=0,oldY=0,wasDown=false
+let oldX=0,oldY=0,wasDown=false,wasTouching=false
 function move(dt){
   const t=s.time,k=reduced()?0:1
   const ease=(key,target,rate)=>s[key]+= (target-s[key])*(1-exp(-dt*rate))
@@ -291,6 +294,8 @@ function move(dt){
   s.nip=k*clamp((since-5.55)*1.45)*clamp((8.7-since)*.8)
   if((sprig?sniff:stroke||toy)&&!started){started=true;$('hint').style.opacity='0'}
   s.contact=stroke&&!toy&&!sprig
+  friends.touch(s.contact && (speed>28||!hover&&!wasTouching))
+  wasTouching=s.contact&&!hover
   // Hover is a real stroke. A click digs the fingers in for a scritch.
   ease('pressure',s.contact?(hover?.51:1):0,18)
   ease('reach',down?1:0,down?15:11)
