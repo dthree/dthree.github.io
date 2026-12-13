@@ -1,7 +1,7 @@
-import {company} from './company.js?v=56bac49a5385'
-import {renderer} from './coat.js?v=56bac49a5385'
-import {Sound} from './sound.js?v=56bac49a5385'
-import {atmosphere} from './dream.js?v=56bac49a5385'
+import {company} from './company.js?v=aa3fb53e6957'
+import {renderer} from './coat.js?v=aa3fb53e6957'
+import {Sound} from './sound.js?v=aa3fb53e6957'
+import {atmosphere} from './dream.js?v=aa3fb53e6957'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -184,12 +184,20 @@ function tool(name){
   release();s.tool=name
   for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===name)
   prop.className=name;closePanel()
+  petButton.dataset.tip=name==='hand'?'Choose a hand':'Pet'
   if(started&&name!=='nip')return
   started=false
   $('hint').firstChild.textContent=({hand:'Pet '+names[s.catId],brush:'Brush her fur',feather:'Tickle her paws',nip:'Let her sniff'})[name]
   layout()
 }
-for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{tool(b.dataset.tool);stage.focus({preventScroll:true})}
+const petButton=document.querySelector('[data-tool=hand]')
+for(const b of document.querySelectorAll('[data-tool]'))b.onclick=()=>{
+  if(b===petButton&&s.tool==='hand'){
+    if(!$('panel').hidden&&$('panel').classList.contains('handOnly')){closePanel();return}
+    openPanel(true);return
+  }
+  tool(b.dataset.tool);stage.focus({preventScroll:true})
+}
 prop.className='hand'
 function toggle(id,on,tip){
   const b=$(id);b.setAttribute('aria-pressed',on);b.dataset.tip=tip
@@ -216,15 +224,53 @@ $('expand').onclick=async()=>{
 document.addEventListener('fullscreenchange',()=>{
   full=!!document.fullscreenElement;toggle('expand',full,full?'Exit full screen':'Full screen')
 })
-function closePanel(){
-  if(!$('panel').hidden){
-    if($('panel').contains(document.activeElement))$('settings').focus()
-    $('panel').hidden=true;$('settings').setAttribute('aria-expanded','false')
+const options=Array.from(document.querySelectorAll('[data-hand]'))
+let handRequest=0
+async function pickHand(button,initial=false){
+  const request=++handRequest
+  const img=button.querySelector('img')
+  img.loading='eager'
+  try{await img.decode()}catch{
+    if(!initial)$('status').textContent='This hand couldn’t load. Please try again.'
+    return
+  }
+  if(request!==handRequest)return
+  s.hand=img
+  for(const b of options)b.setAttribute('aria-pressed',b===button)
+  if(initial)return
+  $('status').textContent=''
+  $('showHand').checked=true
+  try{localStorage.setItem('cat-hand',button.dataset.hand)}catch{}
+  if($('panel').classList.contains('handOnly')){
+    closePanel();stage.focus({preventScroll:true})
   }
 }
+for(const b of options)b.onclick=()=>pickHand(b)
+try{
+  const saved=options.find(b=>b.dataset.hand===localStorage.getItem('cat-hand'))
+  if(saved&&saved!==options[0])pickHand(saved,true)
+}catch{}
+function closePanel(){
+  if(!$('panel').hidden){
+    const trigger=$('panel').classList.contains('handOnly')?petButton:$('settings')
+    if($('panel').contains(document.activeElement))trigger.focus({preventScroll:true})
+    $('panel').hidden=true
+    trigger.setAttribute('aria-expanded','false')
+    $('panel').classList.remove('handOnly')
+  }
+}
+function openPanel(onlyHand){
+  release();closePanel()
+  const trigger=onlyHand?petButton:$('settings')
+  trigger.setAttribute('aria-expanded','true')
+  $('panel').classList.toggle('handOnly',onlyHand)
+  $('panel').hidden=false
+  const focus=onlyHand?options.find(b=>b.getAttribute('aria-pressed')==='true'):$('size')
+  focus.focus({preventScroll:true})
+}
 $('settings').onclick=()=>{
-  if(!$('panel').hidden){closePanel();return}
-  $('settings').setAttribute('aria-expanded','true');$('panel').hidden=false;$('size').focus()
+  if(!$('panel').hidden&&!$('panel').classList.contains('handOnly')){closePanel();return}
+  openPanel(false)
 }
 document.addEventListener('pointerdown',e=>{playSound();if(!e.target.closest('.controls'))closePanel()})
 $('size').oninput=$('fluff').oninput=layout
@@ -233,7 +279,7 @@ $('reset').onclick=()=>{
   for(const el of document.querySelectorAll('input')){
     el.value=el.defaultValue;el.checked=el.defaultChecked
   }
-  volume();layout()
+  pickHand(options[0]);volume();layout()
 }
 
 // Fixed-length links with a travelling curl. Each cross section uses its local

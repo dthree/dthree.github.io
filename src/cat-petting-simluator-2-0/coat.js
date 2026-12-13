@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=56bac49a5385'
+import {tailColor} from './tails.js?v=aa3fb53e6957'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -34,7 +34,18 @@ vec2 pose(vec2 p,vec3 comb){
   q+=vec2(sign(a.x)*46.,48.)*flick;
   q+=vec2(-23.,45.)*limbs.z*bell((p-vec2(247,926))/vec2(130,107));
   q+=vec2(10.,46.)*limbs.w*bell((p-vec2(422,937))/vec2(121,111));
-  q+=(comb.xy*10.+vec2(0.,13.*comb.z))*(1.-face*.72);
+  // A whisker bends from one root. Use a single cheek motion for the fan
+  // so passing fingertips cannot tug on each section independently.
+  float reach=abs(a.x);
+  float fan=1.-smoothstep(.64,1.05,length(vec2(reach-210.,p.y-739.)/vec2(226.,164.)));
+  if(fan>0.){
+    float cheek=436.+sign(a.x)*218.;
+    vec2 under=textureLod(wake,vec2(cheek,702.)/size,0.).xy;
+    vec2 over=textureLod(wake,vec2(cheek,783.)/size,0.).xy;
+    vec2 sweep=((under+over)*127.5-128.)/127.;
+    q+=sweep*vec2(12.,39.)*fan*smoothstep(70.,365.,reach);
+  }
+  q+=(comb.xy*10.+vec2(0.,13.*comb.z))*(1.-face*.72)*(1.-fan);
   return project(q);
 }
 `
@@ -74,25 +85,30 @@ vec3 fiber(vec2 p,vec3 natural,vec3 w){
  float lift=pile;
  float energy=clamp(1.7*length(w.xy)+w.z+lift,0.,1.);
  if(energy<.005)return natural;
- vec3 lay=textureLod(grain,p/dim,0.).rgb;
+ vec4 lay=textureLod(grain,p/dim,0.);
+ float coatLength=lay.a*255./192.;
  float mask=lay.z;
  if(mask<.01)return natural;
  vec2 dir=lay.xy-.5;
  dir/=max(.001,length(dir));
  vec2 n=vec2(-dir.y,dir.x);
- vec2 d=mask*(w.xy*44.-vec2(0.,31.)*lift);
+ vec2 d=mask*coatLength*(w.xy*44.-vec2(0.,31.)*lift);
  vec2 ahead=(textureLod(wake,(p+vec2(13.,9.))/dim,0.).xy*255.-128.)/127.;
  float rim=clamp(dot(w.xy-ahead,vec2(1.,.83)),-.35,.35);
- vec2 mid=p-d*.51;
- // Distinguish fine silver guard hairs from a slower, denser undercoat.
- vec4 near=textureLod(coat,mid/dim,.02);
- vec3 area=textureLod(coat,mid/dim,2.35).rgb;
- vec3 detail=near.rgb-area;
+ // Displace the whole lock continuously. Colour edges describe pigment,
+ // not depth. Bending adjacent dark and light pixels by different amounts
+ // would break fine markings into disconnected dots when combed.
+ vec2 tip=p-d*.67;
+ vec4 top=textureLod(coat,tip/dim,.10);
+ vec3 area=textureLod(coat,tip/dim,2.25).rgb;
+ vec3 detail=top.rgb-area;
  float variation=clamp(dot(detail,vec3(1.05,2.,.95)),-.38,.38);
- vec2 move=d*(.64+variation)+n*(variation*6.*energy);
- vec4 top=textureLod(coat,(p-move)/dim,.12);
- vec3 fresh=mix(near.rgb,top.rgb,.68);
- vec3 color=mix(natural,fresh,smoothstep(.58,.99,min(near.a,top.a)));
+ // The dense pile follows the same bend as the outer hairs. Integrate
+ // along that direction to soften any crossing grain under raised tips.
+ vec2 tangent=dir*29.+w.xy*41.-vec2(0.,35.)*lift;
+ vec2 offset=tangent*.044*energy;
+ vec3 nap=(textureLod(coat,(tip-offset)/dim,.4).rgb+textureLod(coat,(tip+offset)/dim,.4).rgb)*.5;
+ vec3 color=mix(natural,mix(top.rgb,nap,.62*energy),smoothstep(.72,.99,top.a));
  float shade=.16*dot(w.xy,dir)-.056*dot(w.xy,n)+rim*.42-.13*w.z;
  // Keep the exposed roots warm on light coats. Lifted black fur catches
  // window reflections as well, even where the diffuse colour is near zero.
@@ -275,7 +291,8 @@ class Guides {
     this.last=contact?{x,y}:null
     const f=this.cells,p=this.pixels
     let x0=128,x1=0,y0=86,y1=0
-    const relax=Math.exp(-dt*(brush?.58:1.12))
+    const softness=this.nap[3]/192
+    const relax=Math.exp(-dt*(brush?.58:1.12)/softness)
     const previous=this.previous
     for(let i=0;i<f.length;i+=8){
       previous[i/4]=f[i];previous[i/4+1]=f[i+1]
@@ -329,7 +346,7 @@ class Guides {
         tx+=couple*((previous[n-2]+previous[n+2]+previous[n-256]+previous[n+256])*.25-a)
         ty+=couple*((previous[n-1]+previous[n+3]+previous[n-255]+previous[n+257])*.25-b)
       }
-      const stiffness=pressure*730+196-length*49,friction=15+pressure*15
+      const stiffness=pressure*730+(196-length*49)/softness,friction=15+pressure*15
       for(let k=0;k<3;k++){
         u+=h*((tx-a)*stiffness-u*friction)
         v+=h*((ty-b)*stiffness-v*friction)
@@ -339,7 +356,7 @@ class Guides {
       f[i]=a;f[i+1]=b;f[i+2]=u;f[i+3]=v;f[i+4]=c;f[i+5]=z;f[i+6]=a0;f[i+7]=b0
       const slope=Math.max(0,-(a*(this.nap[j]-128)+b*(this.nap[j+1]-128))/127)
       const lift=this.lift[j/4],target=Math.min(1,slope*1.42)*(1-.8*Math.max(0,c))
-      const raised=lift+(target-lift)*Math.min(1,dt*(target>lift?18:2.5))
+      const raised=lift+(target-lift)*Math.min(1,dt*(target>lift?18:2.5/softness))
       this.lift[j/4]=raised
       p[j+3]=Math.round(raised*255)
       if(length>.1&&Math.abs(a)+Math.abs(b)+Math.abs(c)+raised>.02){
@@ -361,6 +378,11 @@ class Guides {
 // along it. Their local structure tensor tells us the axis, not its sign.
 // An anatomical prior resolves that ambiguity and fills low contrast areas.
 function furMap(cat) {
+  // Relative guard hair length. A close, springy Bengal coat recovers
+  // faster than long down, which holds the path of a comb.
+  const coat=(cat.currentSrc||cat.src).split('/').pop().split('.')[0]
+  const lengthScale=({churro:.64,pepper:.79,truffle:.85,midnight:.91,fig:.96,
+    poppy:1.06,misty:1.12,biscuit:1.16,pearl:1.17,mochi:1.23})[coat]||1
   const canvas=document.createElement('canvas')
   canvas.width=768;canvas.height=516
   const c=canvas.getContext('2d')
@@ -391,12 +413,13 @@ function furMap(cat) {
     const cheeks=fade((hypot(dx/305,dy/225)-.56)*2.1)
     const ears=fade((hypot((Math.abs(dx)-234)/142,(y-336)/160)-.7)*2.5)
     const paws=1-fade((y-803)/85)*fade((605-x)/175)
-    const length=min(cheeks,.08+.92*ears,.14+.86*paws)
+    const whiskers=fade((hypot((Math.abs(dx)-210)/226,(y-739)/164)-.64)*2.44)
+    const length=min(whiskers,cheeks,.08+.92*ears,.14+.86*paws)
     const index=(j*128+i)*4
     cells[index]=Math.round(128+127*sign*cos(theta))
     cells[index+1]=Math.round(128+127*sign*sin(theta))
     cells[index+2]=Math.round(length*255)
-    cells[index+3]=255
+    cells[index+3]=Math.round(192*lengthScale)
   }
   return cells
 }
@@ -418,10 +441,11 @@ uint hash(uint v){
 void main(){
  int corner=gl_VertexID%6;
  int index=gl_VertexID/6;
- int cell=index/int(bounds.w);
+ int count=int(ceil(bounds.w));
+ int cell=index/count;
  int col=cell%int(bounds.z)+int(bounds.x);
  int row=cell/int(bounds.z)+int(bounds.y);
- uint key=hash(uint((row*128+col)*8+index%int(bounds.w)));
+ uint key=hash(uint((row*128+col)*8+index%count));
  vec4 random=vec4(uvec4(key,key>>8,key>>16,key>>24)&255u)/255.;
  vec2 uv=(vec2(float(col),float(row))+random.xy)/vec2(128,86);
  vec4 wakeHere=textureLod(wake,uv,0.);
@@ -431,17 +455,21 @@ void main(){
  gl_Position=vec4(-2.,-2.,0.,1.);
  if(energy<.026)return;
  vec4 base=textureLod(coat,uv,1.);
- vec3 lay=textureLod(grain,uv,0.).rgb;
+ vec4 lay=textureLod(grain,uv,0.);
  if(base.a<.56||lay.z<.12)return;
  vec2 direction=lay.xy-.5;
  direction/=max(.001,length(direction));
  vec2 normal=vec2(-direction.y,direction.x);
  vec2 p=uv*size;
  vec2 anchor=pose(p,w);
- float scale=(.58+.65*random.w)*lay.z*(1.+body.w*.22);
+ float scale=(.58+.65*random.w)*lay.z*(1.+body.w*.22)*lay.a*255./192.;
  float tuft=sin(dot(p,vec2(.054,.127)))+.52*sin(dot(p,vec2(-.168,.061)));
  float twist=(random.z-.5)*.56+tuft*.124;
- vec2 vector=direction*(34.-5.*raised)+normal*twist*32.+w.xy*41.-vec2(0.,35.+tuft*5.)*raised;
+ // Fan out relative to the lock's current bend. Individual tips still
+ // separate when the groom runs across its usual direction.
+ vec2 vector=direction*(34.-5.*raised)+w.xy*41.-vec2(0.,35.+tuft*5.)*raised;
+ vec2 sideways=vec2(-vector.y,vector.x);
+ vector+=sideways*twist*.74+normal*twist*6.;
  vector*=min(1.,61./max(length(vector),.1));
  vec2 across=normalize(vec2(-vector.y,vector.x)+vec2(.001));
  float t=corner==2||corner>=4?1.:0.;
@@ -451,11 +479,12 @@ void main(){
  gl_Position=vec4(anchor+offset*view.xy,0.,1.);
  local=vec2(t,v);
  bend=clamp(twist*1.48+.23*dot(normal,w.xy)+.23*raised,-.76,.76);
- float glint=.083*raised+.085*max(-vector.y*.025,0.);
+ float glint=.061*raised+.081*max(-vector.y*.025,0.);
  vec3 light=vec3(1.,.88,.72);
  float bright=smoothstep(.43,.86,base.g);
- vec3 color=base.rgb*(.855+.31*random.z-.13*w.z)+light*(glint+.045)*(random.w-.22)*(1.-bright*.73);
- tint=vec4(color,base.a*energy*(.67+random.w*.26)*(1.-bright*.19));
+ vec3 color=base.rgb*(.91+.21*random.z-.11*w.z)+light*(glint+.045)*(random.w-.22)*(1.-bright*.73);
+ float fade=clamp(bounds.w-float(index%count),0.,1.);
+ tint=vec4(color,base.a*energy*(.61+random.w*.32)*(1.-bright*.28)*fade);
 }`
 const tuftFS=`#version 300 es
 precision highp float;
@@ -466,7 +495,7 @@ out vec4 frag;
 void main(){
  float t=local.x;
  float d=abs(local.y-4.*bend*t*(1.-t));
- float width=.142+.083*(1.-t);
+ float width=.108+.098*(1.-t);
  float aa=clamp(fwidth(local.y)*.62,.09,.62);
  float coverage=(1.-smoothstep(max(0.,width-aa),width+aa,d))*min(1.,width/aa);
  float taper=smoothstep(0.,.22,t)*(1.-smoothstep(.36,1.,t));
@@ -516,7 +545,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
  }`
  const foot=program(skinVS,shadowFS),train=program(tailVS,shadowFS)
  const skin=program(skinVS,skinFS),plume=program(tailVS,tailFS)
- const arm=texture(hand)
+ let arm=texture(hand)
  let coat=texture(cat)
  const band=texture(tail)
  gl.activeTexture(gl.TEXTURE3)
@@ -527,7 +556,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,86,0,gl.RGBA,gl.UNSIGNED_BYTE,nap)
    return nap
  }
- let slow=0,throttled=false
+ let slow=0,throttled=false,density=6
  const guides=new Guides()
  guides.nap=uploadNap(cat)
  gl.activeTexture(gl.TEXTURE2);let eyes=texture(gaze);gl.activeTexture(gl.TEXTURE1);texture()
@@ -559,6 +588,12 @@ export function renderer(canvas,cat,tail,gaze,hand){
  gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA)
  return (s,dt)=>{
    const {width:w,height:h}=s
+   if(s.hand&&s.hand!==hand){
+     gl.activeTexture(gl.TEXTURE0)
+     gl.deleteTexture(arm)
+     hand=s.hand
+     arm=texture(hand)
+   }
    if(s.cat&&cat!==s.cat){
      gl.deleteTexture(coat);gl.deleteTexture(eyes)
      gl.activeTexture(gl.TEXTURE2);eyes=texture(s.gaze)
@@ -605,12 +640,13 @@ export function renderer(canvas,cat,tail,gaze,hand){
    slow=Math.max(0,Math.min(16,slow+(dt>.030?1:-.4)))
    if(slow>=12)throttled=true
    if(slow<=1)throttled=false
+   const target=throttled?1:canvas.width*s.scale/w>.6?6:4
+   density=Math.fround(density+Math.max(-dt*13,Math.min(dt*13,target-density)))
    if(guides.width>0){
      use(tufts,mesh,2,coat)
-     const density=throttled?1:canvas.width*s.scale/w>.6?6:4
      gl.uniform4f(tufts.u.bounds,guides.x,guides.y,guides.width,density)
      gl.disableVertexAttribArray(0)
-     gl.drawArrays(gl.TRIANGLES,0,guides.width*guides.height*6*density)
+     gl.drawArrays(gl.TRIANGLES,0,guides.width*guides.height*6*Math.ceil(density))
      gl.enableVertexAttribArray(0)
    }
    use(plume,curve,4,band)
@@ -648,6 +684,6 @@ function simple(canvas,cat,tail,hand){
    drawTail(0,40)
    c.drawImage(s.cat||cat,s.lean*.4,s.raise*.4-s.breath*8,1536,1024+s.breath*8)
    drawTail(40,100)
-   if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x,s.y);c.rotate(s.turn);c.drawImage(hand,-250,-66,500,1500);c.restore()}
+   if(s.visible){c.save();c.globalAlpha=s.reach;c.translate(s.x,s.y);c.rotate(s.turn);c.drawImage(s.hand||hand,-250,-66,500,1500);c.restore()}
  }
 }

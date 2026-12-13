@@ -12,7 +12,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
 <link rel="preload" as="image" href="assets/marmalade.webp">
-<link rel="stylesheet" href="style.css?v=56bac49a5385">
+<link rel="stylesheet" href="style.css?v=aa3fb53e6957">
 </head>
 <body>
 <main id="room">
@@ -47,6 +47,11 @@
   <div id="hint">Pet Marmalade<svg viewBox="0 0 56 40"><path d="M2 29Q44 43 48 6M37 14Q46 8 48 5Q50 11 54 16"/></svg></div>
   <div class="controls">
     <section id="panel" aria-label="Settings" hidden>
+      <div id="hands" role="group" aria-label="Choose a hand">
+        <button data-hand="reach" aria-pressed="true"><span><img alt="" loading="lazy" src="assets/reach.webp"></span>Original</button>
+        <button data-hand="male" aria-pressed="false"><span><img alt="" loading="lazy" src="assets/male.webp"></span>Male</button>
+        <button data-hand="female" aria-pressed="false"><span><img alt="" loading="lazy" src="assets/female.webp"></span>Female</button>
+      </div>
       <label>Size<input id="size" type="range" min="75" max="115" value="100"></label>
       <label>Fluff<input id="fluff" type="range" min="0" max="100" value="45"></label>
       <label>Volume<input id="volume" type="range" min="0" max="100" value="65"></label>
@@ -68,7 +73,7 @@
       <button data-cat="poppy" data-tip="Poppy" aria-label="Poppy, black and white" aria-pressed="false"><span><img alt="" src="assets/poppy-mini.webp"></span></button>
     </div>
     <div id="tray" role="group" aria-label="Play with Marmalade">
-      <button data-tool="hand" aria-label="Pet" aria-pressed="true" data-tip="Pet">
+      <button data-tool="hand" aria-label="Pet, choose a hand" aria-pressed="true" data-tip="Choose a hand" aria-expanded="false" aria-controls="panel">
         <svg viewBox="0 0 28 28"><path d="M9.5 14V6a1.85 1.85 0 0 1 3.7 0v6.6M13.2 6V4a1.85 1.85 0 1 1 3.7 0v8.6M16.9 6a1.85 1.85 0 0 1 3.7 0v7.7M20.6 9a1.8 1.8 0 1 1 3.6 0v8a9 9 0 0 1-16 5.6l-5-7a2 2 0 0 1 3-2.7l3.3 3.3V14"/></svg>
       </button>
       <button data-tool="brush" aria-label="Brush" aria-pressed="false" data-tip="Brush">
@@ -89,7 +94,7 @@
   <span id="notice" role="status"></span>
   <div role="status" id="status"></div>
 </main>
-<script type="module" src="picker.js?v=56bac49a5385"></script>
-<script type="module" src="main.js?v=56bac49a5385"></script>
+<script type="module" src="picker.js?v=aa3fb53e6957"></script>
+<script type="module" src="main.js?v=aa3fb53e6957"></script>
 </body>
 </html>
