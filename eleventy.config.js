@@ -256,6 +256,7 @@ export default function (config) {
     crypto.createHash("sha1").update(fs.readFileSync(path.join("src", file))).digest("hex").slice(0, 10));
   config.addPassthroughCopy("src/css");
   config.addPassthroughCopy("src/ledger");
+  config.addPassthroughCopy("src/cat-petting-simluator-2-0");
   config.addPassthroughCopy("src/commonpedia");
   config.addPassthroughCopy("src/northbridge-times");
   config.addPassthroughCopy("src/status");
