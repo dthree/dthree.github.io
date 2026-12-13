@@ -1,3 +1,4 @@
+import {chat} from './chat.js?v=f57e31c505e3'
 const $=id=>document.getElementById(id)
 const now=()=>Date.now()
 const number=new Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1})
@@ -35,6 +36,7 @@ export function company(cats,names,s,motion){
   }
   const latest=new Map()
   const selected=()=>cats[s.catId]
+  chat(base,id,cats,selected)
   function announce(text){
     $('notice').textContent=text
     clearTimeout(noticeTimer)

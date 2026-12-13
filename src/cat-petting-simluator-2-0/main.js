@@ -1,11 +1,11 @@
-import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=31c1bb4e73d5'
-import {protest,flinch} from './hiss.js?v=31c1bb4e73d5'
-import {kittenNose,kittenShadow} from './kittens.js?v=31c1bb4e73d5'
-import {visit,drawVisitor} from './mouse.js?v=31c1bb4e73d5'
-import {company} from './company.js?v=31c1bb4e73d5'
-import {renderer} from './coat.js?v=31c1bb4e73d5'
-import {Sound} from './sound.js?v=31c1bb4e73d5'
-import {atmosphere} from './dream.js?v=31c1bb4e73d5'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=f57e31c505e3'
+import {protest,flinch} from './hiss.js?v=f57e31c505e3'
+import {kittenNose,kittenShadow} from './kittens.js?v=f57e31c505e3'
+import {visit,drawVisitor} from './mouse.js?v=f57e31c505e3'
+import {company} from './company.js?v=f57e31c505e3'
+import {renderer} from './coat.js?v=f57e31c505e3'
+import {Sound} from './sound.js?v=f57e31c505e3'
+import {atmosphere} from './dream.js?v=f57e31c505e3'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -316,7 +316,7 @@ document.addEventListener('pointerdown',e=>{playSound();if(!e.target.closest('.c
 $('size').oninput=$('fluff').oninput=layout
 $('volume').oninput=volume
 $('reset').onclick=()=>{
-  for(const el of document.querySelectorAll('input')){
+  for(const el of $('panel').querySelectorAll('input')){
     el.value=el.defaultValue;el.checked=el.defaultChecked
   }
   pickHand(options[0]);volume();layout()
