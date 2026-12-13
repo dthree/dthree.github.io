@@ -1,10 +1,11 @@
-import {protest,flinch} from './hiss.js?v=ee963cdef7f7'
-import {kittenNose,kittenShadow} from './kittens.js?v=ee963cdef7f7'
-import {visit,drawVisitor} from './mouse.js?v=ee963cdef7f7'
-import {company} from './company.js?v=ee963cdef7f7'
-import {renderer} from './coat.js?v=ee963cdef7f7'
-import {Sound} from './sound.js?v=ee963cdef7f7'
-import {atmosphere} from './dream.js?v=ee963cdef7f7'
+import {baseOutline,requestTurn,turnHit,resetTurn,turn,turnShadow} from './tumble.js?v=4c93e2d20ff6'
+import {protest,flinch} from './hiss.js?v=4c93e2d20ff6'
+import {kittenNose,kittenShadow} from './kittens.js?v=4c93e2d20ff6'
+import {visit,drawVisitor} from './mouse.js?v=4c93e2d20ff6'
+import {company} from './company.js?v=4c93e2d20ff6'
+import {renderer} from './coat.js?v=4c93e2d20ff6'
+import {Sound} from './sound.js?v=4c93e2d20ff6'
+import {atmosphere} from './dream.js?v=4c93e2d20ff6'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -16,6 +17,7 @@ const s={protestAt:-20,hiss:0,swipeDir:0,strike:0,recoil:0,reach:0,pressure:0,cu
   rump:0,chin:0,bliss:0,patience:0,arch:0,earL:0,earR:0,pawL:0,pawR:0,lean:0,raise:0,nose:0,alert:0,tilt:0,
   lookX:0,lookY:0,path:Array.from({length:101},()=>({x:0,y:0})),ribbon:new Float32Array(808),
   glare:0,against:0,catId:0,elbow:.52,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
+resetTurn(s)
 const reduced=()=>motion.matches
 const shadow=$('shadow').getContext('2d'), sky=air.getContext('2d')
 let render,mask,handle,last=0,beat=0,lastPet=-20,earTime=-5,earSide=1,
@@ -31,6 +33,7 @@ function load(){
   const c=test.getContext('2d')
   c.drawImage(preloaded[0],0,0,384,256)
   mask=c.getImageData(0,0,384,256).data
+  baseOutline(mask)
   resize();run()
   const angry=new Image()
   angry.fetchPriority='low';angry.src='assets/marmalade-hiss.webp'
@@ -58,6 +61,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     ctx.drawImage(cat,0,0,384,256)
     mask=ctx.getImageData(0,0,384,256).data
     s.cat=cat;s.gaze=gaze;s.catId=id
+    resetTurn(s);s.restUntil=0
     s.kittens=name==='kittens';s.kittenMotion=s.kittenTap=null;s.nipKitten=-1
     s.rump=s.chin=s.bliss=s.arch=0
     friends.select()
@@ -66,7 +70,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     s.protestAt=-20;s.hiss=0
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
-    stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':stageLabel.replace('Marmalade',names[id]))
+    stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':stageLabel.replace('Marmalade',names[id]).replace(' or R for Marmalade to roll over',id?'':' or R for Marmalade to roll over'))
     $('tray').setAttribute('aria-label',s.kittens?'Play with the kittens':'Play with '+names[id])
     started=false;tool('hand')
     $('status').textContent=''
@@ -117,6 +121,7 @@ function resize(){
 window.addEventListener('resize',resize)
 document.fonts.ready.then(()=>{if(s.width)layout()})
 function hit(x,y){
+  if(s.roll){const touch=turnHit(s,x,y);if(touch!==null)return touch}
   if(!mask||x<0||y<0||x>=1536||y>=1024)return false
   return mask[4*(Math.floor(y/4)*384+Math.floor(x/4))+3]>75
 }
@@ -206,6 +211,7 @@ window.addEventListener('blur',release)
 window.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closePanel();release();return}
   if(e.ctrlKey||e.altKey||e.metaKey||!render||e.target.closest('button,input'))return
+  if(e.code==='KeyR'&&!s.catId&&!e.repeat&&!reduced()){started=true;$('hint').style.opacity='0';requestTurn();return}
   if(!['Space','KeyT','KeyB'].includes(e.code))return
   e.preventDefault()
   if(pointer!==null||keyboard||e.repeat)return
@@ -315,7 +321,7 @@ function tail(dt){
   s.tx+=f*(grab?clamp((s.x-pos.rx)||0,-240,240):0)-f*s.tx
   s.ty+=f*(grab?clamp((s.y-pos.ry)||0,-235,235):0)-f*s.ty
   const swing=k*(.13*sin(1.58*t)+.12*sin(2.3*t)+.37*sin(8*(t-tailTime))*exp(-2.4*(t-tailTime))+.17*s.alert*sin(5*t)+s.zoom*.38*sin(t*12)+s.patience*.24*sin(9*t))
-  let x=1230,y=492-s.rump*112
+  let x=1230+29*(s.hips||0),y=492-s.rump*112+33*(s.hips||0)
   for(let i=0;i<=100;i++){
     const u=i/100
     const a=-.09-s.rump*.39+(.52*s.rump+3.29)*clamp((u-.145)/.485)+mix(swing*clamp((u-.54)*2.5)+k*.2*sin(t*1.73-u*8)*clamp((u-.65)*3),k*.47*sin(11*t-u*7)*clamp((u-.8)*5),s.watch)
@@ -444,14 +450,14 @@ function move(dt){
   s.fingers=k*s.pressure*(hover?.16:.44)
   s.visible=$('showHand').checked&&tool==='hand'
   if(s.down&&s.visible&&s.reach<.4)s.wrist=0
-  const face=!s.kittens&&s.contact&&x<800&&y<842
+  const face=!s.roll&&!s.kittens&&s.contact&&x<800&&y<842
   const cheek=face&&y>470&&Math.abs(x-435)>160
   const whisker=face&&hypot((x-430)*.66,y-757)<89
-  const back=!s.hiss&&!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
+  const back=!s.roll&&!s.hiss&&!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
   const teasing=down&&tailGrip>=0
   const rub=clamp(speed/560)
   const backwards=s.against||(s.against===undefined&&x>745?clamp(-vx*dt,0,48):0)
-  if(!s.kittens&&s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
+  if(!s.roll&&!s.kittens&&s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
     friction=backwards?friction+backwards:Math.max(0,friction-340*dt)
     if(friction>62){
       if(t-ruffled<7)protest(s,sound)
@@ -527,6 +533,7 @@ function move(dt){
     s.raise-=s.watch*14*(1-exp(-dt*12))
   }
   flinch(s,!k)
+  turn(s,dt,!k)
   tail(dt)
 
   const n=nuzzle(s,dt,!k)
@@ -555,12 +562,16 @@ function cast(){
     c.fillStyle=g;c.fillRect(-1,-1,2,2);c.restore()
   }
   if(s.kittens){kittenShadow(pool,s);c.restore();return}
-  pool(858,672,887,320,-.14,.31)
-  pool(707,823,747,124,-.17,.42)
-  pool(843,855,568,55,-.17,.54)
-  pool(348,853,353,151,.06,.52)
-  pool(264-20*s.pawL,958+45*s.pawL,115,45,.16,.79)
-  if(!s.hiss||s.catId!==0)pool(433,972+45*s.pawR,122,46,-.13,.8)
+  if(s.roll)turnShadow(pool,s)
+  else{
+    const [, ,dx,dy]=s.stalk
+    pool(858,672,887,320,-.14,.31)
+    pool(707,823,747,124,-.17,.42)
+    pool(843,855,568,55,-.17,.54)
+    pool(348,853,353,151,.06,.52)
+    pool(264-20*s.pawL+Math.min(0,dx),958+45*s.pawL+(dx<0?dy:0),115,45,.16,.79)
+    if(!s.hiss||s.catId!==0)pool(433+Math.max(0,dx),972+45*s.pawR+(dx>0?dy:0),122,46,-.13,.8)
+  }
   for(let i=17;i<101;i+=4){const p=s.path[i];pool(p.x+3,p.y+43,114,79,0,.26)}
   c.restore()
 }

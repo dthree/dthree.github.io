@@ -17,7 +17,9 @@ export function kittenShadow(pool,s){
   pool(773,850,730,85,0,.46)
   paws.forEach(([x,y],i)=>{
     const reach=s.kittenMotion?.[16*(i>>1)+6+(i%2)]||0
-    pool(x,y+28*reach,125,38,0,.65)
+    const [,,dx,dy]=s.stalk
+    const swing=(dx<0&&i===0)||(dx>0&&i===5)
+    pool(x+(swing?dx:0),y+28*reach+(swing?dy:0),125,38,0,.65)
   })
 }
 export function kittenFur(x,y){
@@ -63,15 +65,18 @@ export function kittenFrame(s,dt){
       data[a+j]+=(v-data[a+j])*(1-exp(-rate*dt))
     }
     // Neck, torso. The chin rises as pressure shifts onto the forelegs.
-    ease(0,k*(14*head*Math.tanh(dx/172)+rub*5+gazeX*pull+16*zoom*sin(phase*3)),8)
-    ease(1,k*(head*4+settle*15-28*scratching-10*cheek-alert*19+gazeY*pull-7*nip+9*zoom*sin(phase*4)),10)
-    ease(2,k*(.047*side*cheek+.012*rub+.037*follow*gazeX+.058*zoom*sin(phase*2.5)),7)
-    ease(3,k*(breathe+touch*1.9*unit((-dy-225)/110)),10)
+    const stalk=s.stalk[1],turn=gazeX*watch
+    const eager=i===0?s.stalk[2]<0:i===2&&s.stalk[2]>0
+    const attention=eager?stalk:stalk*.63
+    ease(0,k*((23+9*s.peek)*turn+14*head*Math.tanh(dx/172)+rub*5+gazeX*pull+16*zoom*sin(phase*3)),8)
+    ease(1,k*(31*attention-20*watch-18*s.peek+head*4+settle*15-28*scratching-10*cheek-alert*19+gazeY*pull-7*nip+9*zoom*sin(phase*4)),10)
+    ease(2,k*(.06*turn+.047*side*cheek+.012*rub+.037*follow*gazeX+.058*zoom*sin(phase*2.5)),7)
+    ease(3,k*(-3*attention+breathe+touch*1.9*unit((-dy-225)/110)),10)
     for(let j=0;j<2;j++){
       const [ex,ey]=ears[2*i+j],dist=hypot(s.x-ex,s.y-ey)
       const flick=(t+1.94*i+5.97*j)%(8.3+.7*i)
       const kick=flick<.38?sin(flick*13)*exp(-flick*5):0
-      ease(4+j,k*(kick+.75*touch*unit((173-dist)/97)-.27*alert+zoom*.32*sin(phase*4+j)),21)
+      ease(4+j,k*(kick+.75*touch*unit((173-dist)/97)-.27*alert-.62*watch+zoom*.32*sin(phase*4+j)),21)
       const beat=.5+.5*sin(phase*2.2+j*Math.PI)
       const knead=(.68*head+.92*nip+.46*zoom)*beat*beat
       const same=j===+(dx>0)
@@ -81,7 +86,7 @@ export function kittenFrame(s,dt){
     ease(8,follow*gazeX,15-i*2)
     ease(9,follow*gazeY,16-i*2)
     const blink=(t+2.12*i)%(4.78+i*.73)
-    const closed=k*unit((.17-abs(blink-3.24))/.12)
+    const closed=k*(1-watch)*unit((.17-abs(blink-3.24))/.12)
     ease(10,alert*(1-closed),closed?47:10+i)
     ease(11,max(zoom,watch),8)
     ease(12,k*(sniff*5*sin(phase*8)+(boop?11*settle:0)+scratching*2),21)
@@ -89,7 +94,6 @@ export function kittenFrame(s,dt){
   return data
 }
 const shared=`
-uniform bool trio;
 uniform vec4 litter[12];
 `
 export const kittenRig=shared+`
@@ -122,7 +126,7 @@ vec2 kittenPose(vec2 p,vec3 comb){
   }
   q+=vec2(comb.xy*7.+vec2(0,7)*comb.z)*(1.-.92*protect);
   q.y+=(p.y-565.)*body.w*.061*(1.-smoothstep(370.,791.,p.y));
-  return project(q);
+  return project(stalkPose(p,q,true));
 }
 `
 // Six individual eyelid arcs, in the original unposed coordinates. Iris and
