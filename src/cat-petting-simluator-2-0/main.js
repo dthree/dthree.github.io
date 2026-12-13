@@ -1,6 +1,6 @@
-import {renderer} from './coat.js?v=3c440b7cd3ce'
-import {Sound} from './sound.js?v=3c440b7cd3ce'
-import {atmosphere} from './dream.js?v=3c440b7cd3ce'
+import {renderer} from './coat.js?v=f8c650639575'
+import {Sound} from './sound.js?v=f8c650639575'
+import {atmosphere} from './dream.js?v=f8c650639575'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
