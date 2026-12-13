@@ -1,7 +1,8 @@
-import {company} from './company.js?v=cee893ddca46'
-import {renderer} from './coat.js?v=cee893ddca46'
-import {Sound} from './sound.js?v=cee893ddca46'
-import {atmosphere} from './dream.js?v=cee893ddca46'
+import {visit,drawVisitor} from './mouse.js?v=d54ced465224'
+import {company} from './company.js?v=d54ced465224'
+import {renderer} from './coat.js?v=d54ced465224'
+import {Sound} from './sound.js?v=d54ced465224'
+import {atmosphere} from './dream.js?v=d54ced465224'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -78,11 +79,12 @@ function layout(){
   const w=s.width,h=s.height,short=h<540
   const margin=clamp(w*.026,15,42)
   const top=short?22:Math.min(96,margin+51),bottom=short?67:margin+79
-  const area=h-top-bottom-(w<648&&h>490?108:w<965&&h>490?64:0)
+  const area=h-top-bottom-(w<648&&h>490?108:w<1100&&h>490?64:0)
   const scale=Math.min(w/1930,area/1250)
   s.scale=scale*$('size').value/100
   s.left=w*.5-s.scale*831
   s.top=top+area*(w/h<.85?.48:.5)-s.scale*550
+  s.floor=document.querySelector('.controls').getBoundingClientRect().top
   s.fluff=($('fluff').value-45)/55
   const hint=$('hint')
   hint.style.left=clamp(s.left+205*s.scale-hint.offsetWidth*.91,15,w*.37)+'px'
@@ -280,7 +282,7 @@ function tail(dt){
   let x=1230,y=492-s.rump*112
   for(let i=0;i<=100;i++){
     const u=i/100
-    const a=-.09-s.rump*.39+(.52*s.rump+3.29)*clamp((u-.145)/.485)+swing*clamp((u-.54)*2.5)+k*.2*sin(t*1.73-u*8)*clamp((u-.65)*3)
+    const a=-.09-s.rump*.39+(.52*s.rump+3.29)*clamp((u-.145)/.485)+mix(swing*clamp((u-.54)*2.5)+k*.2*sin(t*1.73-u*8)*clamp((u-.65)*3),k*.47*sin(11*t-u*7)*clamp((u-.8)*5),s.watch)
     const p=s.path[i]
     p.rx=x;p.ry=y
     const ratio=clamp(i/(grab?Math.max(75,tailGrip):91))
@@ -414,6 +416,11 @@ function move(dt){
     s.earR+=k*warning*(1.12+.18*glance)
     s.tilt+=k*warning*.03*glance*dt
   }
+  visit(s,dt,reduced())
+  if(s.watch>0){
+    s.breath*=1-.84*s.watch
+    s.raise-=s.watch*14*(1-exp(-dt*12))
+  }
   tail(dt)
 
   const show=down&&tool!=='hand'
@@ -450,7 +457,7 @@ function frame(ms){
   const dt=clamp((ms-last)*.001,.001,.05)
   last=ms;s.time+=dt
   move(dt);sound.update(s)
-  cast();render(s,dt);atmosphere(s,sky,dt,sound,reduced())
+  cast();drawVisitor(s,shadow);render(s,dt);atmosphere(s,sky,dt,sound,reduced())
   run()
 }
 function run(){if(!handle&&!document.hidden&&render)handle=requestAnimationFrame(frame)}

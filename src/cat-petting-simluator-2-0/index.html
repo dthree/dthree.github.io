@@ -12,12 +12,12 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
 <link rel="preload" as="image" href="assets/marmalade.webp">
-<link rel="stylesheet" href="style.css?v=cee893ddca46">
+<link rel="stylesheet" href="style.css?v=d54ced465224">
 </head>
 <body>
 <main id="room">
   <div id="bed"></div>
-  <canvas id="shadow"></canvas><canvas id="stage" tabindex="0" aria-label="Marmalade, a sleeping ginger cat. Stroke her fur, scratch her cheeks or tap her nose. Hold Space to pet her, T to play with her tail or B to boop her nose."></canvas>
+  <canvas id="shadow"></canvas><canvas id="stage" tabindex="0" aria-label="Marmalade, a sleeping ginger cat. Stroke her fur, scratch her cheeks or tap her nose. Hold Space to pet her, T to play with her tail or B to boop her nose. Press M for a mouse."></canvas>
   <canvas id="air"></canvas>
   <div id="prop" hidden><div></div></div>
   <header>
@@ -71,6 +71,8 @@
       <button data-hand="reach" aria-label="Pet with original hand" data-tip="Original hand" aria-pressed="true"><span><img alt="" src="assets/reach.webp"></span></button>
       <button data-hand="male" aria-label="Pet with male hand" data-tip="Male hand" aria-pressed="false"><span><img alt="" src="assets/male.webp"></span></button>
       <button data-hand="female" aria-label="Pet with female hand" data-tip="Female hand" aria-pressed="false"><span><img alt="" src="assets/female.webp"></span></button>
+      <button data-hand="zombie" aria-label="Pet with a zombie hand" data-tip="Zombie" aria-pressed="false"><span><img alt="" src="assets/zombie.webp"></span></button>
+      <button data-hand="six" aria-label="Pet with a six-fingered glove" data-tip="Six fingers" aria-pressed="false"><span><img alt="" src="assets/six.webp"></span></button>
       <i></i>
       <button data-tool="brush" aria-label="Brush" aria-pressed="false" data-tip="Brush">
         <svg viewBox="0 0 28 28"><g transform="rotate(39 14 14)"><rect x="8" y="1.5" width="12" height="15" rx="5"/><path d="M12 16.5 11.5 24a2.5 2.5 0 0 0 5 0l-.5-7.5M12 6v.2M16 6v.2M12 9v.2M16 9v.2M12 12v.2M16 12v.2"/></g></svg>
@@ -90,7 +92,7 @@
   <span id="notice" role="status"></span>
   <div role="status" id="status"></div>
 </main>
-<script type="module" src="picker.js?v=cee893ddca46"></script>
-<script type="module" src="main.js?v=cee893ddca46"></script>
+<script type="module" src="picker.js?v=d54ced465224"></script>
+<script type="module" src="main.js?v=d54ced465224"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import {tailColor} from './tails.js?v=cee893ddca46'
+import {tailColor} from './tails.js?v=d54ced465224'
 // Coordinates in the animal's rest frame, 1536 x 1024, measured at the skin.
 const rig = `
 uniform vec4 view; // clip-space scale and translation
@@ -255,9 +255,37 @@ class Guides {
     this.cells=new Float32Array(128*86*8)
     this.pixels=new Uint8Array(128*86*4)
     this.previous=new Float32Array(128*86*2)
-    this.pads=new Float32Array(5*3)
+    this.pads=new Float32Array(6*3)
     this.last=null
     this.lift=new Float32Array(128*86)
+    this.motion=matchMedia('(prefers-reduced-motion: reduce)')
+    this.rest=0
+  }
+  // One cutaneous twitch follows a sustained stroke toward the tail.
+  // A pause matters as much as lifting the hand: mouse hover stays down.
+  twitch(s,x,y,dx,dy,dt){
+    const t=s.time
+    if(this.motion.matches||s.glare>.01||s.zoom>.01||(s.tool!=='hand'&&s.tool!=='brush')){
+      this.sweep=this.wave=null
+      return null
+    }
+    if(this.wave&&t-this.wave.at>.55)this.wave=null
+    if(t<this.rest)return this.wave
+    if(s.contact&&(x<680||x>1450||y>590||dx>88*dt||dx< -155||Math.abs(dy)>130)){
+      this.sweep=null
+    }else if(s.contact&&dx< -58*dt){
+      const run=(this.sweep?.run||0)+Math.min(48,-dx)
+      this.sweep={x,y,run,at:t}
+    }
+    const end=this.sweep
+    if(end&&t-end.at>.105){
+      this.sweep=null
+      if(end.run>143&&end.x>811){
+        this.wave={at:t,x:Math.min(end.x,1220),y:end.y,power:Math.min(1,end.run/260)}
+        this.rest=t+2.45
+      }
+    }
+    return this.wave
   }
   update(s,dt){
     const {vx,vy,contact,tool}=s
@@ -273,23 +301,25 @@ class Guides {
     const angle=tool==='hand'?s.turn+s.wrist:0,sn=Math.sin(angle),cs=Math.cos(angle)
     const brush=tool==='brush',speed=Math.hypot(vx,vy),len=Math.max(speed,395)
     const pull=brush?1.13:1.10, drag=brush?.74:.62
-    // Project the five pads from the same knuckle pivots as the hand.
-    const pads=this.pads
+    // Project the fingertip pads from the same knuckle pivots as the hand.
+    const pads=this.pads,six=s.hand?.parentElement?.parentElement?.dataset.hand==="six"
     if(!brush){
-      for(let digit=-2;digit<=2;digit++){
+      for(let digit=-2;digit<=(six?3:2);digit++){
         const i=(digit+2)*3
         const thumb=digit===-2
         const grip=Math.min(.94,s.curl+s.fingers*(.52+.45*Math.sin(s.time*14+digit*1.15)))*(thumb?.5:1)
-        const tip=thumb?196:digit===2?136:digit===0?10:45
+        const tip=six?[224,26,6,6,36,75][digit+2]:thumb?196:digit===2?136:digit===0?10:45
         const length=(thumb?402:286)-tip
         const y=tip+116*(1-Math.cos(.62*grip))+(length-116)*(1-Math.cos(1.02*grip))
-        pads[i]=(thumb?-182+grip*34:digit*(86-16*grip))*.77
+        pads[i]=(six?[-264,-133,-40,51,138,222][digit+2]:thumb?-182+grip*34:digit*(86-16*grip))*.77
         pads[i+1]=(y-48-s.curl*44)*.77
         pads[i+2]=grip
       }
     }
     const dx=this.last?this.last.x-x:0,dy=this.last?this.last.y-y:0
     const dist=dx*dx+dy*dy+.01
+    const wave=this.twitch(s,x,y,dx,dy,dt)
+    const crest=wave?wave.x+(s.time-wave.at)*1240:0
     this.last=contact?{x,y}:null
     // Weight local hair axes by contact with each pad. A short scratch or
     // a direction change in midair should never trigger the warning look.
@@ -323,7 +353,7 @@ class Guides {
             splitX=split*vy/len;splitY=-split*vx/len
           }else{
             pressure=.87*Math.exp(-gx*gx/12600-(gy-98)**2/7900)
-            for(let j=0;j<15;j+=3){
+            for(let j=0;j<(six?18:15);j+=3){
               const ax=gx-pads[j],ay=gy-pads[j+1]
               const pad=Math.exp(-ax*ax/815-ay*ay/1320)
               pressure+=pad*(.76+.22*pads[j+2])
@@ -355,6 +385,21 @@ class Guides {
         const couple=length*(1-pressure)*.36
         tx+=couple*((previous[n-2]+previous[n+2]+previous[n-256]+previous[n+256])*.25-a)
         ty+=couple*((previous[n-1]+previous[n+3]+previous[n-255]+previous[n+257])*.25-b)
+      }
+      // Kick the existing springs once. Their own damping carries the
+      // recoil through the fine hairs without a second animation layer.
+      if(wave){
+        const cx=(i/8%128+.5)*12
+        if(cx>804&&Math.abs(cx-crest)<270){
+          const cy=(Math.floor(i/1024)+.5)*1024/86
+          const spine=160+.00076*(cx-982)**2
+          const side=(cy-.63*spine-.37*wave.y)/174
+          const along=(cx-crest+31*side*side)/106
+          const edge=Math.max(0,Math.min(1,(cx-804)/114,(1498-cx)/170))
+          const kick=dt*edge*wave.power*(1-pressure)*Math.exp(-along*along-side*side)
+          v-=87*kick
+          z-=116*kick
+        }
       }
       const stiffness=pressure*730+(196-length*49)/softness,friction=15+pressure*15
       for(let k=0;k<3;k++){
@@ -611,6 +656,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.deleteTexture(coat);gl.deleteTexture(eyes)
      gl.activeTexture(gl.TEXTURE2);eyes=texture(s.gaze)
      gl.activeTexture(gl.TEXTURE0);coat=texture(s.cat);cat=s.cat
+     guides.sweep=guides.wave=null;guides.rest=0
      guides.cells.fill(0);guides.last=null;guides.lift.fill(0);guides.nap=uploadNap(cat)
    }
    gl.viewport(0,0,canvas.width,canvas.height)
@@ -628,7 +674,7 @@ export function renderer(canvas,cat,tail,gaze,hand){
      gl.uniform4f(u.limbs,s.earL,s.earR,s.pawL,s.pawR)
      gl.uniform4f(u.head,s.lean,s.raise,s.nose,s.alert)
      gl.uniform4f(u.eyes,s.lookX,s.lookY,s.alert,s.glare||0)
-     gl.uniform1f(u.night,s.night);gl.uniform1f(u.dilation,s.zoom)
+     gl.uniform1f(u.night,s.night);gl.uniform1f(u.dilation,Math.max(s.zoom,s.watch*.9))
      gl.bindTexture(gl.TEXTURE_2D,tex)
      gl.bindBuffer(gl.ARRAY_BUFFER,vertex)
      gl.vertexAttribPointer(0,n,gl.FLOAT,false,0,0)
