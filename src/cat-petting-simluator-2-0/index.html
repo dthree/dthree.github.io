@@ -2,7 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,viewport-fit=cover">
+<script>
+  // Some mobile browsers restore even the last pinch scale on reload.
+  // Start a refresh fitted to the screen, then allow normal zoom gestures.
+  if(performance.getEntriesByType('navigation')[0]?.type==='reload'){
+    const viewport=document.querySelector('meta[name=viewport]')
+    const normal=viewport.content
+    viewport.content=normal+',maximum-scale=1'
+    addEventListener('pageshow',()=>requestAnimationFrame(()=>{viewport.content=normal}),{once:true})
+  }
+</script>
 <meta name="theme-color" content="#ebd4ad">
 <title>Cat petting simulator 2.0</title>
 <meta name="description" content="Pet a sleepy cat. Find her favorite spot, listen to her purr, and see what she dreams about.">
@@ -12,7 +22,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='25' font-size='26'>🐈</text></svg>">
 <link rel="preload" as="image" href="assets/marmalade.webp">
-<link rel="stylesheet" href="style.css?v=f57e31c505e3">
+<link rel="stylesheet" href="style.css?v=e03b49bd494c">
 </head>
 <body>
 <main id="room">
@@ -118,7 +128,7 @@
   <span id="notice" role="status"></span>
   <div role="status" id="status"></div>
 </main>
-<script type="module" src="picker.js?v=f57e31c505e3"></script>
-<script type="module" src="main.js?v=f57e31c505e3"></script>
+<script type="module" src="picker.js?v=e03b49bd494c"></script>
+<script type="module" src="main.js?v=e03b49bd494c"></script>
 </body>
 </html>
