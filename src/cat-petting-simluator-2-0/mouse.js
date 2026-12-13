@@ -1,4 +1,4 @@
-import {drawMouse} from './critter.js?v=d7ce63c075dc'
+import {drawMouse} from './critter.js?v=ee963cdef7f7'
 
 const clamp=x=>Math.min(1,Math.max(0,x))
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))

@@ -1,9 +1,10 @@
-import {kittenNose,kittenShadow} from './kittens.js?v=d7ce63c075dc'
-import {visit,drawVisitor} from './mouse.js?v=d7ce63c075dc'
-import {company} from './company.js?v=d7ce63c075dc'
-import {renderer} from './coat.js?v=d7ce63c075dc'
-import {Sound} from './sound.js?v=d7ce63c075dc'
-import {atmosphere} from './dream.js?v=d7ce63c075dc'
+import {protest,flinch} from './hiss.js?v=ee963cdef7f7'
+import {kittenNose,kittenShadow} from './kittens.js?v=ee963cdef7f7'
+import {visit,drawVisitor} from './mouse.js?v=ee963cdef7f7'
+import {company} from './company.js?v=ee963cdef7f7'
+import {renderer} from './coat.js?v=ee963cdef7f7'
+import {Sound} from './sound.js?v=ee963cdef7f7'
+import {atmosphere} from './dream.js?v=ee963cdef7f7'
 
 const $=id=>document.getElementById(id)
 const stage=$('stage'), air=$('air'), prop=$('prop'),room=$('room')
@@ -11,7 +12,7 @@ const sound=new Sound(),motion=matchMedia('(prefers-reduced-motion: reduce)')
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const mix=(a,b,f)=>a+(b-a)*f
 const {sin,cos,hypot,exp}=Math
-const s={reach:0,pressure:0,curl:0,wrist:0,turn:0,nip:0,sniff:0,zoom:0,x:-500,y:-500,vx:0,vy:0,tool:'hand',time:0,night:0,breath:0,purr:0,
+const s={protestAt:-20,hiss:0,swipeDir:0,strike:0,recoil:0,reach:0,pressure:0,curl:0,wrist:0,turn:0,nip:0,sniff:0,zoom:0,x:-500,y:-500,vx:0,vy:0,tool:'hand',time:0,night:0,breath:0,purr:0,
   rump:0,chin:0,bliss:0,patience:0,arch:0,earL:0,earR:0,pawL:0,pawR:0,lean:0,raise:0,nose:0,alert:0,tilt:0,
   lookX:0,lookY:0,path:Array.from({length:101},()=>({x:0,y:0})),ribbon:new Float32Array(808),
   glare:0,against:0,catId:0,elbow:.52,tx:0,ty:0,fluff:0,dream:0,trust:0,contact:false,down:false}
@@ -31,6 +32,9 @@ function load(){
   c.drawImage(preloaded[0],0,0,384,256)
   mask=c.getImageData(0,0,384,256).data
   resize();run()
+  const angry=new Image()
+  angry.fetchPriority='low';angry.src='assets/marmalade-hiss.webp'
+  angry.decode().then(()=>s.warningArt=angry).catch(()=>{})
 }
 const cats=Array.from(document.querySelectorAll('[data-cat]'),b=>b.dataset.cat)
 const names=cats.map(cat=>cat[0].toUpperCase()+cat.slice(1))
@@ -59,6 +63,7 @@ window.addEventListener('choosecat',async ({detail:name})=>{
     friends.select()
     s.trust=s.dream=s.purr=s.patience=s.alert=0
     nearNose=false;nipTime=boop=lastPet=ruffled=-20
+    s.protestAt=-20;s.hiss=0
     friction=s.glare=s.against=0
     earTime=s.time;tailTime=s.time
     stage.setAttribute('aria-label',s.kittens?'Three kittens. Pet each one, scratch under a chin or tap a nose. Hold Space to pet them or press M for a mouse.':stageLabel.replace('Marmalade',names[id]))
@@ -442,13 +447,14 @@ function move(dt){
   const face=!s.kittens&&s.contact&&x<800&&y<842
   const cheek=face&&y>470&&Math.abs(x-435)>160
   const whisker=face&&hypot((x-430)*.66,y-757)<89
-  const back=!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
+  const back=!s.hiss&&!s.kittens&&down&&!toy&&!sprig&&tailGrip<0&&x>990&&y<683&&(s.contact||s.rump>.05&&hit(x,y+s.rump*120))
   const teasing=down&&tailGrip>=0
   const rub=clamp(speed/560)
   const backwards=s.against||(s.against===undefined&&x>745?clamp(-vx*dt,0,48):0)
   if(!s.kittens&&s.contact&&!teasing&&!whisker&&!cheek&&s.zoom<.02&&t-ruffled>1.8){
     friction=backwards?friction+backwards:Math.max(0,friction-340*dt)
     if(friction>62){
+      if(t-ruffled<7)protest(s,sound)
       ruffled=tailTime=t;glance=clamp((x-435)/380,-1,1)
       friction=0;s.purr*=.25
     }
@@ -462,7 +468,7 @@ function move(dt){
   ease('bliss',whisker||cheek||back?.65+.35*rub:0,3)
   s.patience=clamp(s.patience+dt*(teasing?.64+rub*.22:-.58))
   if(teasing&&s.patience>.36&&t-tailTime>.59){tailTime=t;earTime=t;earSide=1}
-  if(s.patience>.74)tailGrip=-1
+  if(teasing&&s.patience>.74){protest(s,sound);tailGrip=-1;ruffled=t}
   if(s.contact&&(!hover||speed>28||t-lastPet<.18)&&!teasing&&s.patience<.4&&warning<.1){
     const calm=clamp(speed/400,.24,1)*(1-clamp((speed-1270)/2400)*.83)
     if(!hover||speed>28)lastPet=t
@@ -520,9 +526,14 @@ function move(dt){
     s.breath*=1-.84*s.watch
     s.raise-=s.watch*14*(1-exp(-dt*12))
   }
+  flinch(s,!k)
   tail(dt)
 
   const n=nuzzle(s,dt,!k)
+  if(s.recoil){
+    n.dy+=s.recoil;n.dx+=s.recoil*.46*s.swipeDir
+    n.wrist-=.002*s.recoil
+  }
   const show=down&&tool!=='hand'
   prop.hidden=!show;stage.classList.toggle('busy',show||down&&s.visible)
   if(show){
@@ -549,7 +560,7 @@ function cast(){
   pool(843,855,568,55,-.17,.54)
   pool(348,853,353,151,.06,.52)
   pool(264-20*s.pawL,958+45*s.pawL,115,45,.16,.79)
-  pool(433,972+45*s.pawR,122,46,-.13,.8)
+  if(!s.hiss||s.catId!==0)pool(433,972+45*s.pawR,122,46,-.13,.8)
   for(let i=17;i<101;i+=4){const p=s.path[i];pool(p.x+3,p.y+43,114,79,0,.26)}
   c.restore()
 }
