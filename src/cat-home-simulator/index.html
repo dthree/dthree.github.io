@@ -15,7 +15,27 @@ body{margin:0;overflow:hidden}
  transition:opacity .34s ease-out,visibility 0s .34s
 }
 #loading.ready{opacity:0;visibility:hidden;pointer-events:none}
-#loading svg{width:clamp(185px,26vmin,274px);height:auto;stroke:none}
+#loading{--done:0}
+#loading .nap{position:relative;width:min(84vw,clamp(258px,33vmin,322px),113vh)}
+#loading svg{display:block;width:100%;height:auto;stroke:none}
+/* Keep the snores on independent layers while WebGL is busy. */
+#loading .dream{position:absolute;top:20%;left:22.6%;width:3.9%;will-change:transform,opacity;
+ animation:snore 2.9s ease-out infinite;opacity:0}
+#loading.waking .dream{animation:none}
+#loading .dream + .dream{animation-delay:-1.45s}
+#loading .eyes{opacity:0;transform-origin:60px 81px;transform:scaleY(.15);transition:opacity .18s,transform .32s}
+#loading.waking .eyes{opacity:1;transform:scaleY(1)}
+#loading.waking .lids{opacity:0}
+#loading .thread{transform-origin:34px 0;transform:scaleX(var(--done))}
+#loading .roll{transform:translateX(calc(112px * var(--done)))}
+#loading .wool{transform-origin:34px 130px;transform:rotate(calc(680deg * var(--done)))}
+#loading :is(.thread,.roll,.wool){transition:transform .3s ease-out}
+#loading .percent{font:650 12.25px system-ui,sans-serif;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+@keyframes snore{
+ 0%{opacity:0;transform:translate(0,1px) scale(.76)}
+ 22%,56%{opacity:.85}
+ 100%{opacity:0;transform:translate(12px,-29px) scale(1.18)}
+}
 #loading .breath{transform-origin:195px 74px;animation:breathe 3.6s ease-in-out infinite}
 #loading .ear{transform-origin:84px 63px;animation:flick 5.7s ease-in-out infinite}
 @keyframes breathe{44%{transform:scale(1.012,1.065)}}
@@ -28,18 +48,23 @@ body{margin:0;overflow:hidden}
 }
 @media(prefers-reduced-motion:reduce){
  #loading .breath,#loading .ear,#loading .tail,#loading .tip{animation:none}
+ #loading :is(.dream,.thread,.wool,.roll,.eyes){animation:none;transition:none}
  #loading{transition:none}
 }
 </style>
-  <script type="module" crossorigin src="/cat-home-simulator/assets/index-CbRYI1yV.js"></script>
+  <script type="module" crossorigin src="/cat-home-simulator/assets/index-dpfEG0r8.js"></script>
   <link rel="modulepreload" crossorigin href="/cat-home-simulator/assets/preload-helper-DJnaYhOk.js">
+  <link rel="modulepreload" crossorigin href="/cat-home-simulator/assets/load-progress-j3j2TUwl.js">
 <meta name="description" content="Roll through the house and get to know the cats.">
 <link rel="license" href="./credits/">
 
 </head>
 <body><canvas id="view" aria-label="Explore the house"></canvas>
-<div id="loading" role="status" aria-label="Loading">
- <svg viewBox="0 0 220 144" width="220" height="144" aria-hidden="true">
+<div id="loading" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+ <div class="nap">
+  <i class="dream"><svg aria-hidden="true" viewBox="0 0 10 10"><path d="M2 2L8 1L2 9L9 8" stroke="#9f8072" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></i>
+  <i class="dream"><svg aria-hidden="true" viewBox="0 0 10 10"><path d="M2 2L8 1L2 9L9 8" stroke="#9f8072" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></i>
+ <svg viewBox="0 0 220 158" width="220" height="158" aria-hidden="true">
   <defs>
    <linearGradient id="whiteCoat" x2=".25" y2="1">
     <stop stop-color="#fffef9"/><stop offset=".64" stop-color="#fffdf8"/><stop offset="1" stop-color="#eadfd8"/>
@@ -105,7 +130,14 @@ body{margin:0;overflow:hidden}
     <path d="M77 61L83 58L82 62L88 59L85 64L80 65Z" fill="#fff7ee" stroke="none"/>
    </g>
    <g fill="none" stroke="#3e3634">
-    <path d="M38 79Q43 84 49 79M65 79Q72 85 79 78" stroke-width="2.55"/>
+    <path class="lids" d="M38 79Q43 84 49 79M65 79Q72 85 79 78" stroke-width="2.55"/>
+    <g class="eyes" stroke-width="1.45" fill="#96ac8a">
+     <ellipse cx="44" cy="80" rx="5" ry="4.6"/><ellipse cx="72" cy="80" rx="5.5" ry="4.9"/>
+     <g fill="#423937" stroke="none">
+      <ellipse cx="45.3" cy="80.6" rx="2.55" ry="3.8"/><ellipse cx="73.5" cy="80.6" rx="2.8" ry="4"/>
+      <circle cx="44.4" cy="79.2" r="1.1" fill="#fff"/><circle cx="72.4" cy="79" r="1.15" fill="#fff"/>
+     </g>
+    </g>
     <path d="M52 92Q55 94 57 90Q60 94 63 92M57 90V88" stroke-width="1.48"/>
    </g>
    <path d="M53 86Q57 84.5 61 86Q60 88.6 57 89.6Q54 88.6 53 86Z" stroke="#aa625f" fill="#e58d87" stroke-width="1.1"/>
@@ -116,7 +148,19 @@ body{margin:0;overflow:hidden}
 
    <path class="tail" d="M174 73C172 87 153 92 137 92C123 92 115 88 103 94C93 99 96 111 108 109C119 107 124 111 140 111C168 111 195 101 195 74" fill="url(#bands)"/>
   </g>
+  <g fill="none" stroke-linecap="round">
+   <path d="M34 130H146" stroke="#e5d8c9" stroke-width="2.45"/>
+   <path class="thread" d="M34 130H146" stroke="#bb6a56" stroke-width="2.45"/>
+   <g class="roll">
+    <g class="wool" stroke-linejoin="round">
+     <circle cx="34" cy="130" r="7.15" fill="#df8770" stroke="#955644" stroke-width="1.15"/>
+     <path d="M28 126.2Q34 126 36.8 136.4M30.5 124Q36.5 125 39.6 134M28.1 133.8Q29 130.2 33 129M30.7 136Q31 132.5 34.7 131.3M34 123.2Q37 126.9 40.6 127.8" stroke="#ffcbab" stroke-width="1.15"/>
+    </g>
+   </g>
+   <text class="percent" x="193" y="134.2" text-anchor="end" fill="#66514a" stroke="none">0%</text>
+  </g>
  </svg>
+ </div>
 </div>
 <header><div class="brand"><svg width="36" height="32" viewBox="0 0 48 42"><path d="M6 21 Q3 14 5 5 Q11 6 16 11 Q23 8 31 11 Q35 5 42 4 Q44 14 41 21 C46 42 2 42 6 21Z"/><path d="M13 21q3 4 6 0m9 0q3 4 6 0m-12 5h3l-1.5 1.5zM1 24l8 1m-7 5 7-2m29-3 8-1m-8 4 7 2"/></svg>Cat home simulator</div>
 <div id="options"></div></header>
