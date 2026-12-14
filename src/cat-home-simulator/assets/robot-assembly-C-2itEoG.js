@@ -1,4 +1,4 @@
-import{a as G,D as _,C as z,B as M,F as S,M as A,an as I,S as Z,Z as $}from"./BufferGeometryUtils-DTkeXRHz.js";function D(m,v="",t="",p={}){const a=new G({vertexColors:!0,side:_,dithering:!0});return a.name=m,a.customProgramCacheKey=()=>m,a.onBeforeCompile=c=>{Object.assign(c.uniforms,p),c.vertexShader=`
+import{a as G,D as _,C as z,B as M,F as S,M as A,ao as I,S as Z,Z as $}from"./BufferGeometryUtils-B0L49FWS.js";function D(m,v="",t="",p={}){const a=new G({vertexColors:!0,side:_,dithering:!0});return a.name=m,a.customProgramCacheKey=()=>m,a.onBeforeCompile=c=>{Object.assign(c.uniforms,p),c.vertexShader=`
    ${p.detail?"uniform float detail;":""}
    attribute vec4 finish;
    varying vec4 layer;
