@@ -1,13 +1,43 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f7f2e9"><title>Cat home simulator</title>
+<link rel="canonical" href="https://dthree.github.io/cat-home-simulator/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Cat home simulator">
+<meta property="og:description" content="Roll through the house, get to know 16 cats, and find out who likes a chin scratch.">
+<meta property="og:url" content="https://dthree.github.io/cat-home-simulator/">
+<meta property="og:image" content="https://dthree.github.io/cat-home-simulator/assets/maddie-living-room.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Maddie, a gray and white cat, looks at you while a black and white cat rests on the sofa behind her.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cat home simulator">
+<meta name="twitter:description" content="Roll through the house, get to know 16 cats, and find out who likes a chin scratch.">
+<meta name="twitter:image" content="https://dthree.github.io/cat-home-simulator/assets/maddie-living-room.jpg">
+<meta name="twitter:image:alt" content="Maddie, a gray and white cat, looks at you while a black and white cat rests on the sofa behind her.">
 <script id="mesh-start">
 {
  const start=document.currentScript
  if(!new URLSearchParams(location.search).has('studio')&&typeof DecompressionStream==='function'){
   try{
    const stream=new DecompressionStream('deflate')
-   start.mesh={stream,response:fetch('./assets/juniper-mesh.bin').catch(()=>null)}
+   // Drain both bodies during the script download. A late response
+   // never holds up the renderer or the first rooms.
+   start.mesh=fetch('./assets/juniper-mesh.bin').then(async response=>{
+    if(!response.ok)throw Error('Missing packed mesh')
+    const bytes=new Uint8Array(608892)
+    let n=0
+    await response.body.pipeThrough(stream).pipeTo(new WritableStream({
+     write(chunk){bytes.set(chunk,n);n+=chunk.length}
+    }))
+    return n===bytes.length?bytes:null
+   }).catch(()=>null)
+   start.shade=fetch('./assets/self-shadow.bin').then(r=>{
+    if(!r.ok)throw Error('Missing cat shadows')
+    return r.arrayBuffer()
+   })
+   start.shade.catch(()=>{})
   }catch{}
  }
  if(!start.mesh){
@@ -16,11 +46,12 @@
   link.as='fetch'
   link.crossOrigin='anonymous'
   link.href='./assets/juniper-mesh.glb'
-  document.head.append(link)
+  const shade=link.cloneNode()
+  shade.href='./assets/self-shadow.bin'
+  document.head.append(link,shade)
  }
 }
 </script>
-<link rel="preload" href="./assets/self-shadow.bin" as="fetch" crossorigin>
 <link rel="icon" href="data:,">
 
 <style>
@@ -70,8 +101,9 @@ body{margin:0;overflow:hidden}
  #loading{transition:none}
 }
 </style>
-  <script type="module" crossorigin src="/cat-home-simulator/assets/index-DUKcvxWL.js"></script>
+  <script type="module" crossorigin src="/cat-home-simulator/assets/index-QAV1A7_0.js"></script>
   <link rel="modulepreload" crossorigin href="/cat-home-simulator/assets/preload-helper-DJnaYhOk.js">
+  <link rel="modulepreload" crossorigin href="/cat-home-simulator/assets/pose-pool-CmHVwykn.js">
   <link rel="modulepreload" crossorigin href="/cat-home-simulator/assets/load-progress-j3j2TUwl.js">
 <meta name="description" content="Roll through the house and get to know the cats.">
 <link rel="license" href="./credits/">
