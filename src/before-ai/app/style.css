@@ -87,6 +87,13 @@ button.primary { background: var(--text); border-color: var(--text); color: var(
 button.primary:hover:enabled { border-color: var(--text); opacity: 0.86; }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.shapes { display: flex; margin-left: auto; }
+.shapes + .themes { margin-left: 0; }
+.shapes button { width: 36px; padding: 0; border: 0; display: grid; place-items: center; }
+.shapes button::before { content: ""; width: 20px; height: 12px; border: 1.75px solid currentColor; border-radius: 3px; opacity: 0.38; transition: opacity 0.15s; }
+.shapes button[data-format-choice="portrait"]::before { width: 12px; height: 17px; }
+.shapes button:hover::before { opacity: 0.7; }
+.shapes button[aria-pressed="true"]::before { opacity: 1; }
 .themes { display: flex; margin-left: auto; }
 .themes button { width: 44px; padding: 0; border: 0; display: grid; place-items: center; }
 .themes button::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3); }

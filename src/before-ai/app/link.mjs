@@ -29,7 +29,7 @@ const unpack = (text) => {
   })));
 };
 
-export const encode = ({ name, theme, stats, graph }) => {
+export const encode = ({ name, theme, format, stats, graph }) => {
   const query = new URLSearchParams();
   if (name) query.set("n", name);
   for (const { key, value, toDate, medals, year, month } of stats) {
@@ -38,6 +38,7 @@ export const encode = ({ name, theme, stats, graph }) => {
   }
   if (graph) query.set("g", pack(stats.length ? [graph.weeks] : graph.years));
   if (theme === "light") query.set("t", "l");
+  if (format === "portrait") query.set("f", "p");
   return query.toString();
 };
 
@@ -58,7 +59,7 @@ export const decode = (query) => {
   const g = query.get("g"), years = g === null ? null : unpack(g);
   if (g !== null && !years) return null;
   if (!stats.length && !years) return null;
-  return { name, stats, graph: years && { weeks: years[years.length - 1], years }, theme: query.get("t") === "l" ? "light" : "dark" };
+  return { name, stats, graph: years && { weeks: years[years.length - 1], years }, theme: query.get("t") === "l" ? "light" : "dark", format: query.get("f") === "p" ? "portrait" : "wide" };
 };
 
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

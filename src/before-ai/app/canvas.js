@@ -16,8 +16,33 @@ export const createCard = (canvas, { onSettled } = {}) => {
   const mix = (a, b, t) => a + (b - a) * t;
   let shown = null, frameId = 0;
 
-  const render = ({ stats, title, graph, ghost, theme }) => {
+  const toPath = (d) => new Path2D(d);
+  const run = (step) => {
+    if (calm.matches || document.hidden || !shown) { step(1); onSettled?.(); return; }
+    const start = performance.now();
+    const tick = (now) => {
+      const t = Math.min(1, Math.max(0, (now - start) / 600));
+      step(t);
+      if (t < 1) frameId = requestAnimationFrame(tick); else onSettled?.();
+    };
+    frameId = requestAnimationFrame(tick);
+  };
+
+  // the portrait card only performs when it arrives or its numbers change, not on every letter of a name
+  const renderPortrait = (scene) => {
+    const told = JSON.stringify([scene.stats.map((s) => [s.key, s.value]), scene.ghost]);
+    const fresh = shown?.format !== "portrait" || shown.told !== told;
+    run((t) => {
+      shown = { ...scene, told, cells: [], graphs: [], grown: fresh ? ease(t) : 1 };
+      ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+      paint(ctx, shown, toPath);
+    });
+  };
+
+  const render = (scene) => {
+    const { stats, title, graph, ghost, theme } = scene;
     cancelAnimationFrame(frameId);
+    if (scene.format === "portrait") return renderPortrait(scene);
     const alpha = ghost ? 0.14 : 1;
     const cells = layout(ctx, stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha }));
     const before = new Map((shown && !shown.ghost ? shown.cells : []).map((c) => [c.stat.key, c]));
@@ -35,16 +60,9 @@ export const createCard = (canvas, { onSettled } = {}) => {
         cells: cells.map((c, i) => (t === 1 ? c : { ...c, ...Object.fromEntries(MOVES.map((k) => [k, mix(from[i][k], c[k], e)])) })),
       };
       ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
-      paint(ctx, shown, (d) => new Path2D(d));
+      paint(ctx, shown, toPath);
     };
-    if (calm.matches || document.hidden || !shown) { step(1); onSettled?.(); return; }
-    const start = performance.now();
-    const tick = (now) => {
-      const t = Math.min(1, Math.max(0, (now - start) / 600));
-      step(t);
-      if (t < 1) frameId = requestAnimationFrame(tick); else onSettled?.();
-    };
-    frameId = requestAnimationFrame(tick);
+    run(step);
   };
 
   return { render, toBlob: () => new Promise((resolve) => canvas.toBlob(resolve, "image/png")) };

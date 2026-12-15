@@ -24,9 +24,9 @@ const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
 };
-let nameEdited = false, blob = null, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark";
+let nameEdited = false, blob = null, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
 
 const card = createCard(canvas, {
   onSettled: async () => {
@@ -253,7 +253,7 @@ const draw = () => {
   const name = nameInput.value.trim();
   const title = titleFor(name);
   hasCard = stats.length > 0 || Boolean(graph);
-  cardLine = hasCard ? encode({ name, theme, stats, graph }) : "";
+  cardLine = hasCard ? encode({ name, theme, format, stats, graph }) : "";
   blob = null;
   setEnabled(false);
   status.textContent = "";
@@ -261,8 +261,8 @@ const draw = () => {
     ? `${title.who}${title.rest}. ${[...stats.map((s) => `${s.year ? s.value : s.value.toLocaleString("en-US")} ${s.title}`), ...(graph ? ["GitHub contribution graph"] : [])].join(". ")}.`
     : "An empty card");
   card.render(hasCard
-    ? { stats, title, theme, ghost: false, graph }
-    : { stats: ghosts, title, theme, graph: ghostGraph, ghost: true });
+    ? { stats, title, theme, format, ghost: false, graph }
+    : { stats: ghosts, title, theme, format, graph: ghostGraph, ghost: true });
 };
 
 const swatches = [...document.querySelectorAll("[data-theme-choice]")];
@@ -272,6 +272,12 @@ const setTheme = (choice) => {
   for (const s of swatches) s.setAttribute("aria-pressed", String(s.dataset.themeChoice === choice));
 };
 for (const s of swatches) s.addEventListener("click", () => { setTheme(s.dataset.themeChoice); save(); draw(); });
+const shapes = [...document.querySelectorAll("[data-format-choice]")];
+const setFormat = (choice) => {
+  format = choice;
+  for (const s of shapes) s.setAttribute("aria-pressed", String(s.dataset.formatChoice === choice));
+};
+for (const s of shapes) s.addEventListener("click", () => { setFormat(s.dataset.formatChoice); save(); draw(); });
 
 // ── sharing ─────────────────────────────────────────────────────────────
 const SLOGAN = "Before AI, some of us used to be really cool";
@@ -335,6 +341,7 @@ setEnabled(false);
 for (const entry of entries.values()) sync(entry);
 fontsReady().then(() => {
   setTheme(saved.theme === "light" ? "light" : "dark");
+  setFormat(saved.format === "portrait" ? "portrait" : "wide");
   if (typeof saved.name === "string") { nameEdited = true; nameInput.value = saved.name; }
   for (const [key, value] of Object.entries(saved.typed ?? {})) if (entries.has(key)) entries.get(key).input.value = value;
   draw();
