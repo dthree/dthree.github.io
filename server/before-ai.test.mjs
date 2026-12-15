@@ -98,7 +98,7 @@ test('a saved card gets one short link that previews, redirects people and draws
   assert.doesNotMatch([...rows.values()][0], /utm_source/);
   const html = await (await get(`/before-ai/${id}`)).text();
   assert.match(html, new RegExp(`og:url" content="https://dthree.me/before-ai/${id}"`));
-  assert.match(html, new RegExp(`og:image" content="https://dthree.me/before-ai/${id}\\.png"`));
+  assert.match(html, new RegExp(`og:image" content="https://dthree.me/before-ai/${id}\\.png\\?v=\\d+"`));
   const short = Buffer.from(await (await get(`/before-ai/${id}.png`)).arrayBuffer());
   assert.deepEqual(short, Buffer.from(await (await get(`/before-ai/card.png?${link}`)).arrayBuffer()));
   assert.equal((await get(`/before-ai/${id}`, 'Mozilla/5.0 Safari/605')).headers.get('location'), 'https://dthree.me/before-ai/');

@@ -45,6 +45,8 @@ export const renderCard = card => {
 };
 
 const reply = (status, headers = {}, body = '') => ({ status, headers, body });
+// sites keep a preview image by its address; raise this when cards are drawn differently
+const LOOK = 2;
 const NEVER = { 'Cache-Control': 'no-store' };
 
 /** Answers { status, headers, body } for a request, or null when the path isn't one of these. */
@@ -78,7 +80,7 @@ export const beforeAi = ({ database, render = renderCard, admit = createAdmissio
   const page = (request, card, link, src) => {
     const headers = { 'Cache-Control': 'private, no-store', Vary: 'User-Agent' };
     if (!card || !PREVIEWER.test(request.agent)) return reply(302, { ...headers, Location: GENERATOR });
-    const { who, rest } = titleFor(card.name), title = escape(who + rest), url = escape(ADDRESS + link), shown = escape(ADDRESS + src);
+    const { who, rest } = titleFor(card.name), title = escape(who + rest), url = escape(ADDRESS + link), shown = escape(`${ADDRESS}${src}${src.includes('?') ? '&' : '?'}v=${LOOK}`);
     return reply(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }, '<!doctype html><html lang="en"><head><meta charset="utf-8">'
       + `<title>${title}</title><meta name="description" content="${SLOGAN}"><meta name="robots" content="noindex">`
       + `<meta property="og:type" content="website"><meta property="og:url" content="${url}">`
