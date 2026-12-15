@@ -33,6 +33,8 @@ main {
   padding: clamp(1rem, 5vh, 4rem) clamp(1.25rem, 4vw, 4rem) calc(48px + 3rem);
 }
 h1 { grid-area: title; margin: -0.15em 0 1.75rem; font-size: clamp(1.9rem, 2.9vw, 2.6rem); font-weight: 600; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
+/* the Legendary badge's colors (EDGES in art.mjs); the padding keeps the y's tail inside the painted box */
+h1 em { padding-bottom: 0.15em; background: linear-gradient(90deg, #b48cff, #ff8fd0, #ffc46b, #b6f36b, #6fd8ff); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; white-space: nowrap; }
 form { grid-area: form; }
 .stage { grid-area: stage; }
 
