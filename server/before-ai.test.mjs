@@ -43,7 +43,7 @@ test('a preview fetcher gets this card as a large image; a person goes to the ge
   assert.equal(png.headers.get('content-type'), 'image/png');
   assert.match(png.headers.get('cache-control'), /immutable/);
   const bytes = Buffer.from(await png.arrayBuffer());
-  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1200, 630]);
+  assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [2400, 1260]);
 
   const visit = await get(`/before-ai/card?${link}`, 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15');
   assert.equal(visit.status, 302);

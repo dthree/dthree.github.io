@@ -12,7 +12,7 @@ const ADDRESS = 'https://dthree.me';
 const GENERATOR = `${ADDRESS}/before-ai/`;
 const SLOGAN = 'Before AI, some of us used to be really cool';
 const font = {
-  fontFiles: ['Geist-Medium.otf', 'Geist-SemiBold.otf'].map(file => fileURLToPath(new URL(`fonts/${file}`, import.meta.url))),
+  fontFiles: [500, 600].map(weight => fileURLToPath(new URL(`../src/before-ai/app/fonts/Geist-${weight}.ttf`, import.meta.url))),
   loadSystemFonts: false, defaultFontFamily: 'Geist',
 };
 // Link-preview fetchers, including Apple Messages, which borrows two of these names.
@@ -36,8 +36,10 @@ export const readCard = query => {
   return card && { ...card, name: cleanName(card.name) };
 };
 
+// twice the size, like the page's own canvas, so it stays sharp wherever it is shown large
+const SCALE = 2;
 export const renderCard = card => {
-  const { surface, png } = createSvgSurface(W, H, font);
+  const { surface, png } = createSvgSurface(W, H, font, SCALE);
   paint(surface, still(surface, { ...card, title: titleFor(card.name) }), path => path);
   return png();
 };
@@ -82,7 +84,7 @@ export const beforeAi = ({ database, render = renderCard, admit = createAdmissio
       + `<meta property="og:type" content="website"><meta property="og:url" content="${url}">`
       + `<meta property="og:title" content="${title}"><meta property="og:description" content="${SLOGAN}">`
       + `<meta property="og:image" content="${shown}"><meta property="og:image:type" content="image/png">`
-      + `<meta property="og:image:width" content="${W}"><meta property="og:image:height" content="${H}"><meta property="og:image:alt" content="${title}">`
+      + `<meta property="og:image:width" content="${W * SCALE}"><meta property="og:image:height" content="${H * SCALE}"><meta property="og:image:alt" content="${title}">`
       + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:creator" content="@heydthree">`
       + `<meta name="twitter:title" content="${title}"><meta name="twitter:description" content="${SLOGAN}"><meta name="twitter:image" content="${shown}">`
       + `</head><body><img src="${shown}" alt="${title}" width="${W}" height="${H}"><p><a href="${GENERATOR}">Make your own</a></p></body></html>`);

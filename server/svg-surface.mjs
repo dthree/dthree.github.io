@@ -11,7 +11,7 @@ const n = (value) => Number(value.toFixed(2));
 /** Measurements at 100px, kept because cards repeat the same words and digits. */
 const measured = new Map();
 
-export function createSvgSurface(width, height, font) {
+export function createSvgSurface(width, height, font, scale = 1) {
   const out = [];
   const box = (body) => new Resvg(
     `<svg xmlns="http://www.w3.org/2000/svg" width="9000" height="300">${body}</svg>`, { font }).getBBox();
@@ -77,5 +77,5 @@ export function createSvgSurface(width, height, font) {
     Object.defineProperty(surface, key, { get: () => state[key], set: value => { state[key] = value; } });
   }
   return { surface, png: () => Buffer.from(new Resvg(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">${out.join('')}</svg>`, { font }).render().asPng()) };
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width * scale}" height="${height * scale}" viewBox="0 0 ${width} ${height}">${out.join('')}</svg>`, { font }).render().asPng()) };
 }

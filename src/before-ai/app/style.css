@@ -1,3 +1,8 @@
+/* The server draws link images with these same files; another copy of Geist has other widths, and the two would not match. */
+@font-face { font-family: Geist; font-weight: 400; font-display: swap; src: url("fonts/Geist-400.ttf") format("truetype"); }
+@font-face { font-family: Geist; font-weight: 500; font-display: swap; src: url("fonts/Geist-500.ttf") format("truetype"); }
+@font-face { font-family: Geist; font-weight: 600; font-display: swap; src: url("fonts/Geist-600.ttf") format("truetype"); }
+
 /* Page around the card: one typeface, no colour of its own, so the card is the only picture. */
 :root {
   color-scheme: dark;
