@@ -7,23 +7,25 @@ const SCALE = 2;
 // the same year keeps its place in the animation when it moves between arrangements
 const weekId = (weeks) => weeks.flat().join("");
 const MOVES = ["x", "y", "size", "label", "labelX", "labelY", "value", "alpha"];
-export const createCard = (canvas, { onSettled } = {}) => {
+export const createCard = (canvas) => {
   canvas.width = W * SCALE;
   canvas.height = H * SCALE;
   const ctx = canvas.getContext("2d");
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const ease = (t) => 1 - (1 - t) ** 4;
   const mix = (a, b, t) => a + (b - a) * t;
-  let shown = null, frameId = 0;
+  let shown = null, frameId = 0, finish = null;
 
   const toPath = (d) => new Path2D(d);
   const run = (step) => {
-    if (calm.matches || document.hidden || !shown) { step(1); onSettled?.(); return; }
+    finish = null;
+    if (calm.matches || document.hidden || !shown) { step(1); return; }
+    finish = () => { cancelAnimationFrame(frameId); finish = null; step(1); };
     const start = performance.now();
     const tick = (now) => {
       const t = Math.min(1, Math.max(0, (now - start) / 600));
       step(t);
-      if (t < 1) frameId = requestAnimationFrame(tick); else onSettled?.();
+      if (t < 1) frameId = requestAnimationFrame(tick); else finish = null;
     };
     frameId = requestAnimationFrame(tick);
   };
@@ -65,7 +67,9 @@ export const createCard = (canvas, { onSettled } = {}) => {
     run(step);
   };
 
-  return { render, toBlob: () => new Promise((resolve) => canvas.toBlob(resolve, "image/png")) };
+  // asked for mid-move, the image is of where the card is going
+  const toBlob = () => { finish?.(); return new Promise((resolve) => canvas.toBlob(resolve, "image/png")); };
+  return { render, toBlob };
 };
 
 export const fontsReady = () => Promise.race([

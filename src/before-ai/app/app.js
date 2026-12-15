@@ -25,17 +25,9 @@ const save = () => {
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
   try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
 };
-let nameEdited = false, blob = null, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
+let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
 
-const card = createCard(canvas, {
-  onSettled: async () => {
-    if (!hasCard) return;
-    const made = await card.toBlob();
-    if (!hasCard) return;
-    blob = made;
-    setEnabled(true);
-  },
-});
+const card = createCard(canvas);
 
 const setEnabled = (on) => Object.values(buttons).forEach((b) => { b.disabled = !on; });
 
@@ -264,8 +256,7 @@ const draw = () => {
   rankToggle.textContent = TITLES[rank(stats)];
   hasCard = stats.length > 0 || Boolean(graph);
   cardLine = hasCard ? encode({ name, theme, format, titled, stats, graph }) : "";
-  blob = null;
-  setEnabled(false);
+  setEnabled(hasCard);
   status.textContent = "";
   canvas.setAttribute("aria-label", hasCard
     ? `${title.who}${title.rest}. ${[...stats.map((s) => `${s.year ? s.value : s.value.toLocaleString("en-US")} ${s.title}`), ...(graph ? ["GitHub contribution graph"] : [])].join(". ")}.`
@@ -290,7 +281,10 @@ const setFormat = (choice) => {
 for (const s of shapes) s.addEventListener("click", () => { setFormat(s.dataset.formatChoice); save(); draw(); });
 
 // ── sharing ─────────────────────────────────────────────────────────────
-const SLOGAN = "Before AI, some of us used to be really cool";
+// the post is in the sharer's voice and ends on a question, so it starts a comparison instead of an ad
+const POSTS = ["Before AI, I had potential. What about you?", "Before AI, I was sort of awesome. What were you?",
+  "Before AI, I was kind of a big deal. What were you?", "Before AI, I was legendary. What were you?"];
+const postText = () => (hidden.has("title") || rankToggle.disabled ? "Before AI, some of us used to be really cool" : POSTS[TITLES.indexOf(rankToggle.textContent)]);
 
 // The server keeps the card and answers with a short name for it; the same card always gets the same one.
 // If that fails for any reason, the long link says it all by itself.
@@ -318,7 +312,7 @@ buttons.post.addEventListener("click", async () => {
   // opened before the wait, or the browser takes it for a pop-up
   const tab = window.open("about:blank", "_blank");
   if (tab) tab.opener = null;
-  const target = `https://x.com/intent/post?${new URLSearchParams({ text: SLOGAN, url: await shareLink() })}`;
+  const target = `https://x.com/intent/post?${new URLSearchParams({ text: postText(), url: await shareLink() })}`;
   if (tab) tab.location.href = target; else location.href = target;
 });
 buttons.link.addEventListener("click", async () => {
@@ -332,15 +326,15 @@ buttons.link.addEventListener("click", async () => {
   }
 });
 buttons.copy.addEventListener("click", async () => {
-  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); status.textContent = "Image copied"; }
+  try { await navigator.clipboard.write([new ClipboardItem({ "image/png": card.toBlob() })]); status.textContent = "Image copied"; }
   catch { status.textContent = "This browser can’t copy images. Download it instead."; }
 });
-buttons.download.addEventListener("click", () => {
-  const url = URL.createObjectURL(blob);
+buttons.download.addEventListener("click", async () => {
+  const url = URL.createObjectURL(await card.toBlob());
   Object.assign(document.createElement("a"), { href: url, download: "before-ai.png" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
-buttons.share.addEventListener("click", async () => { navigator.share({ text: SLOGAN, url: await shareLink() }).catch(() => {}); });
+buttons.share.addEventListener("click", async () => { navigator.share({ text: postText(), url: await shareLink() }).catch(() => {}); });
 // phones hand the link to the system sheet, which has every app on it
 if (matchMedia("(pointer: coarse)").matches && navigator.share) {
   buttons.share.hidden = false;
