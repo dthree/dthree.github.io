@@ -48,11 +48,16 @@ form { grid-area: form; }
 .row output { font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .row[data-state="error"] output { color: var(--error); }
 .row[data-state="loading"] output { width: 14px; height: 14px; border: 2px solid var(--rule); border-top-color: var(--text); border-radius: 50%; animation: spin 0.7s linear infinite; }
-#more { display: flex; align-items: center; gap: 0.35rem; height: 48px; padding: 0; border: 0; color: var(--muted); }
-#more:hover { color: var(--text); }
-#more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+/* the list's last row: same grid, so its label and mark line up with every other */
+#more { width: 100%; height: 55px; padding: 0; border-width: 0 0 1px; border-radius: 0; text-align: left; font: inherit; color: var(--muted); }
+#more:hover { color: var(--text); border-color: var(--rule); }
+#more svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
 #more[aria-expanded="true"] svg { transform: rotate(180deg); }
-.row.name { margin-top: 0.25rem; border-top: 1px solid var(--rule); grid-template-columns: calc(18px + 118px + 0.75rem) minmax(0, 1fr); }
+.row.name { margin-bottom: 1.5rem; border-top: 1px solid var(--rule); grid-template-columns: calc(18px + 118px + 0.75rem) minmax(0, 1fr) auto; }
+#rank { height: 32px; padding: 0; border: 0; color: var(--text); font-size: 0.875rem; }
+#rank[aria-pressed="false"] { color: var(--muted); text-decoration: line-through; opacity: 0.6; }
+#rank:hover:enabled { opacity: 0.8; }
+#rank:disabled { visibility: hidden; }
 
 /* what a profile brought in: in colour when it's on the card, grey when it's left off */
 .parts { display: flex; margin-right: -0.25rem; }
@@ -69,12 +74,12 @@ form { grid-area: form; }
 .part[aria-pressed="false"] svg { filter: grayscale(1) brightness(1.1); opacity: 0.32; }
 .part:hover svg { transform: scale(1.15); }
 .part:active svg { transform: scale(0.92); }
-.part::after { content: attr(data-tip); position: absolute; bottom: calc(100% - 4px); left: 50%; translate: -50% 0; padding: 0.35rem 0.55rem; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 0.8125rem; line-height: 1; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 2; }
-@media (hover: hover) { .part:hover::after { opacity: 1; transition-delay: 0.25s; } }
-.part:focus-visible::after { opacity: 1; }
+[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% - 4px); left: 50%; translate: -50% 0; padding: 0.35rem 0.55rem; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 0.8125rem; line-height: 1; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.12s; z-index: 2; }
+@media (hover: hover) { [data-tip]:hover::after { opacity: 1; transition-delay: 0.25s; } }
+[data-tip]:focus-visible::after { opacity: 1; }
 .eye::after { left: auto; right: 0; translate: none; }
 /* a tap changes the card in plain sight; a finger has no use for a tooltip, and a hidden one widens the page */
-@media (hover: none), (max-width: 900px) { .part::after { display: none; } }
+@media (hover: none), (max-width: 1060px) { [data-tip]::after { display: none; } }
 @keyframes spin { to { transform: rotate(1turn); } }
 
 /* card */
@@ -87,22 +92,25 @@ button.primary { background: var(--text); border-color: var(--text); color: var(
 button.primary:hover:enabled { border-color: var(--text); opacity: 0.86; }
 button:disabled { opacity: 0.4; cursor: default; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
-.shapes { display: flex; margin-left: auto; }
-.shapes + .themes { margin-left: 0; }
-.shapes button { width: 36px; padding: 0; border: 0; display: grid; place-items: center; }
+/* the two pickers stay together on the right, whichever line they land on */
+.looks { display: flex; margin-left: auto; }
+.shapes { display: flex; }
+.shapes button { width: 30px; padding: 0; border: 0; display: grid; place-items: center; }
 .shapes button::before { content: ""; width: 20px; height: 12px; border: 1.75px solid currentColor; border-radius: 3px; opacity: 0.38; transition: opacity 0.15s; }
 .shapes button[data-format-choice="portrait"]::before { width: 12px; height: 17px; }
 .shapes button:hover::before { opacity: 0.7; }
 .shapes button[aria-pressed="true"]::before { opacity: 1; }
-.themes { display: flex; margin-left: auto; }
-.themes button { width: 44px; padding: 0; border: 0; display: grid; place-items: center; }
+.themes { display: flex; }
+.actions .icon { position: relative; width: 44px; padding: 0; display: grid; place-items: center; }
+.icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.themes button { width: 36px; padding: 0; border: 0; display: grid; place-items: center; }
 .themes button::before { content: ""; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.3); }
 .themes button[data-theme-choice="dark"]::before { background: #0f1012; }
 .themes button[aria-pressed="true"]::before { box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px var(--text); }
 #status { flex-basis: 100%; min-height: 1.4em; margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--muted); }
 [hidden] { display: none !important; }
 
-@media (max-width: 900px) {
+@media (max-width: 1060px) {
   header { height: 60px; }
   header nav { gap: 1.1rem; }
   /* typing on a phone needs every line it can get, so here the footer ends the page instead of floating */
@@ -117,6 +125,10 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .row { grid-template-columns: 18px 112px minmax(0, 1fr) auto auto 32px; column-gap: 0.5rem; }
   /* the card right above already shows the number; give the space to what was typed */
   .row[data-state="found"] output { display: none; }
-  .row.name { grid-template-columns: calc(18px + 112px + 0.5rem) minmax(0, 1fr); }
+  .row.name { grid-template-columns: calc(18px + 112px + 0.5rem) minmax(0, 1fr) auto; }
+}
+@media (max-width: 480px) {
+  /* two lines on a phone: what to do, then how it looks, both from the left */
+  .looks { width: 100%; margin: 0.25rem 0 0 -5px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .row[data-state="loading"] output { animation-duration: 2s; } }

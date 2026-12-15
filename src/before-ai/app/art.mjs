@@ -268,6 +268,24 @@ export const layout = (ctx, all, hasGraph) => {
   return !hasGraph && (n === 2 || n === 3) ? lines(ctx, stats) : columns(ctx, stats, hasGraph);
 };
 
+// ── titles ──────────────────────────────────────────────────────────────
+export const TITLES = ["Had potential", "Sort of awesome", "Kind of a big deal", "Legendary"];
+const EDGES = [["#34363c", "#4a4d55"], ["#7d838e", "#c3c8d1"], ["#5aa9ff", "#9d8cff"], ["#b48cff", "#ff8fd0", "#ffc46b", "#b6f36b", "#6fd8ff"]];
+
+// the best single number decides; three big deals together are legendary too. A join date is not an achievement
+export const rank = (stats) => {
+  const each = stats.filter((s) => !s.year).map((s) => MARKS[s.key].steps.filter((step) => s.value >= step).length);
+  return each.filter((r) => r >= 2).length >= 3 ? 3 : Math.max(0, ...each);
+};
+
+const sweep = (ctx, colors, x0, y0, x1, y1) => {
+  const g = ctx.createLinearGradient(x0, y0, x1, y1);
+  colors.forEach((c, i) => g.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, c));
+  return g;
+};
+const slab = (ctx, x, y, w, h, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
+
+
 // ── drawing ─────────────────────────────────────────────────────────────
 // `icon` turns an SVG path into whatever this surface fills: a Path2D in browsers
 export const paint = (ctx, scene, icon) => {
@@ -284,15 +302,26 @@ export const paint = (ctx, scene, icon) => {
   ctx.fillText(ADDRESS, W - M - address, 88);
 
   // the name in ink, the rest quieter; a long name shrinks to keep clear of the address
-  const { who, rest } = scene.title;
+  const { who, rest } = scene.title, badge = scene.tier === null ? "" : TITLES[scene.tier];
+  const BADGE = { size: 25, pad: 15, height: 42, gap: 20 };
+  setFont(ctx, BADGE.size, 600, -0.015);
+  const badgeWidth = badge ? ctx.measureText(badge).width + 2 * BADGE.pad : 0;
   let size = 46;
   setFont(ctx, size, 600, -0.03);
-  const wide = ctx.measureText(who + rest).width, room = INNER - address - 48;
+  const wide = ctx.measureText(who + rest).width, room = INNER - address - 40 - (badge ? badgeWidth + BADGE.gap : 0);
   if (wide > room) { size *= room / wide; setFont(ctx, size, 600, -0.03); }
   ctx.fillStyle = theme.ink;
   ctx.fillText(who, M, 88);
+  const after = M + ctx.measureText(who).width;
   ctx.fillStyle = theme.muted;
-  ctx.fillText(rest, M + ctx.measureText(who).width, 88);
+  ctx.fillText(rest, after, 88);
+  if (badge) {
+    const x = after + ctx.measureText(rest).width + BADGE.gap, y = 88 - size * 0.355 - BADGE.height / 2;
+    slab(ctx, x, y, badgeWidth, BADGE.height, 12, sweep(ctx, EDGES[scene.tier], x, y, x + badgeWidth, y));
+    setFont(ctx, BADGE.size, 600, -0.015);
+    ctx.fillStyle = scene.tier === 0 ? "#d4d6db" : "#0c0d0f";
+    ctx.fillText(badge, x + BADGE.pad, y + BADGE.height / 2 + BADGE.size * 0.355);
+  }
 
   for (const { weeks, y: top, alpha } of scene.graphs) {
     const side = GRAPH.pitch - GRAPH.gap;
@@ -321,20 +350,12 @@ export const paint = (ctx, scene, icon) => {
 
 // ── the portrait card ───────────────────────────────────────────────────
 // The same 1200×630 picture, with the slogan on the left and the stats as a tilted collectible on the right.
-export const TITLES = ["Had potential", "Sort of awesome", "Kind of a big deal", "Legendary"];
 const LINES = [
   ["Was about to get really good at this.", "Then, November 2022."],
   ["Read the docs.", "Some of them twice."],
   ["Knew the answer without asking.", "Had the tabs open to prove it."],
   ["Wrote code by hand, for strangers.", "Believed the points mattered."],
 ];
-const EDGES = [["#34363c", "#4a4d55"], ["#7d838e", "#c3c8d1"], ["#5aa9ff", "#9d8cff"], ["#b48cff", "#ff8fd0", "#ffc46b", "#b6f36b", "#6fd8ff"]];
-
-// the best single number decides; three big deals together are legendary too. A join date is not an achievement
-export const rank = (stats) => {
-  const each = stats.filter((s) => !s.year).map((s) => MARKS[s.key].steps.filter((step) => s.value >= step).length);
-  return each.filter((r) => r >= 2).length >= 3 ? 3 : Math.max(0, ...each);
-};
 
 // the busiest half of the year: a whole one is too fine to read at this size
 const HALF = 27;
@@ -348,16 +369,10 @@ const busiestHalf = (weeks) => {
   return weeks.slice(start, start + HALF);
 };
 
-const sweep = (ctx, colors, x0, y0, x1, y1) => {
-  const g = ctx.createLinearGradient(x0, y0, x1, y1);
-  colors.forEach((c, i) => g.addColorStop(colors.length > 1 ? i / (colors.length - 1) : 0, c));
-  return g;
-};
-const slab = (ctx, x, y, w, h, r, fill) => { ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
-
 // `grown` runs 0 to 1 while the card arrives: it counts the numbers up and leans the card over
-const portrait = (ctx, { title, theme: name, stats: all, graph, ghost, grown = 1 }, icon) => {
-  const theme = THEMES[name], stats = condense(all), tier = ghost ? 0 : rank(all), dark = name === "dark";
+const portrait = (ctx, { title, theme: name, stats: all, graph, ghost, titled: wanted = true, grown = 1 }, icon) => {
+  const theme = THEMES[name], stats = condense(all), titled = wanted && !ghost && stats.length > 0, dark = name === "dark";
+  const tier = titled ? rank(all) : 0;
   ctx.globalAlpha = 1;
   ctx.textAlign = "left";
   ctx.fillStyle = theme.ground;
@@ -393,7 +408,6 @@ const portrait = (ctx, { title, theme: name, stats: all, graph, ghost, grown = 1
   ctx.fillStyle = theme.ink;
   ctx.fillText(who, pad, 78);
   setFont(ctx, 26, 600, -0.015);
-  const titled = !ghost && stats.length > 0;
   ctx.fillStyle = !titled || tier === 0 ? theme.muted : sweep(ctx, tier === 1 && !dark ? ["#5d636d", "#8a909b"] : tier === 3 && !dark ? ["#8a4dff", "#e0459b", "#d98a00"] : EDGES[tier], pad, 0, pad + 260, 0);
   ctx.fillText(titled ? TITLES[tier] : "Before AI", pad, 113);
 
@@ -455,8 +469,8 @@ const portrait = (ctx, { title, theme: name, stats: all, graph, ghost, grown = 1
 };
 
 // the whole card at rest, with nothing moving
-export const still = (ctx, { stats, title, graph, theme, format }) => format === "portrait" ? { format, stats, title, graph, theme } : ({
-  title, theme,
+export const still = (ctx, { stats, title, graph, theme, format, titled = true }) => format === "portrait" ? { format, stats, title, graph, theme, titled } : ({
+  title, theme, tier: titled && stats.length ? rank(stats) : null,
   cells: layout(ctx, stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha: 1 })),
   graphs: graphRows(graph, !stats.length).map((g) => ({ ...g, alpha: 1 })),
 });

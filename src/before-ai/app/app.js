@@ -1,4 +1,4 @@
-import { MARKS } from "./art.mjs";
+import { MARKS, TITLES, rank } from "./art.mjs";
 import { createCard, fontsReady } from "./canvas.js";
 import { NAME_LIMIT, dress, encode, titleFor } from "./link.mjs";
 import { SITES, parse, NotFound } from "./sources.js";
@@ -230,7 +230,7 @@ const tuck = () => {
   const extra = [...entries.values()].filter((e) => e.site.more);
   for (const e of extra) e.row.hidden = !moreOpen && !e.input.value;
   more.setAttribute("aria-expanded", String(moreOpen));
-  more.firstElementChild.textContent = moreOpen ? "Less" : "More";
+  more.querySelector("span").textContent = moreOpen ? "Less" : "More";
   more.hidden = !moreOpen && extra.every((e) => e.input.value);
 };
 more.addEventListener("click", () => { moreOpen = !moreOpen; tuck(); save(); });
@@ -238,6 +238,15 @@ const retoggle = (entry) => { sync(entry); save(); draw(); };
 
 // ── name: filled from the first profile found until you change it; cleared = anonymous ─
 nameInput.maxLength = NAME_LIMIT;
+// the title this card earned, worn or not
+const rankToggle = $("rank");
+const pressRank = () => {
+  const on = !hidden.has("title");
+  rankToggle.setAttribute("aria-pressed", String(on));
+  rankToggle.title = on ? "Hide title" : "Show title";
+};
+rankToggle.addEventListener("click", () => { if (!hidden.delete("title")) hidden.add("title"); pressRank(); save(); draw(); });
+pressRank();
 nameInput.addEventListener("input", () => { nameEdited = true; save(); draw(); });
 
 // ── card ────────────────────────────────────────────────────────────────
@@ -251,9 +260,11 @@ const draw = () => {
   const graph = onCard(gh, "timeline") ? gh.graph : null;
   if (!nameEdited) nameInput.value = all.find((e) => e.name && !hidden.has(e.site.key))?.name ?? "";
   const name = nameInput.value.trim();
-  const title = titleFor(name);
+  const title = titleFor(name), titled = !hidden.has("title");
+  rankToggle.disabled = !stats.length;
+  rankToggle.textContent = TITLES[rank(stats)];
   hasCard = stats.length > 0 || Boolean(graph);
-  cardLine = hasCard ? encode({ name, theme, format, stats, graph }) : "";
+  cardLine = hasCard ? encode({ name, theme, format, titled, stats, graph }) : "";
   blob = null;
   setEnabled(false);
   status.textContent = "";
@@ -261,8 +272,8 @@ const draw = () => {
     ? `${title.who}${title.rest}. ${[...stats.map((s) => `${s.year ? s.value : s.value.toLocaleString("en-US")} ${s.title}`), ...(graph ? ["GitHub contribution graph"] : [])].join(". ")}.`
     : "An empty card");
   card.render(hasCard
-    ? { stats, title, theme, format, ghost: false, graph }
-    : { stats: ghosts, title, theme, format, graph: ghostGraph, ghost: true });
+    ? { stats, title, theme, format, titled, ghost: false, graph }
+    : { stats: ghosts, title, theme, format, titled, graph: ghostGraph, ghost: true });
 };
 
 const swatches = [...document.querySelectorAll("[data-theme-choice]")];

@@ -1,5 +1,5 @@
 // The card on the page is one canvas: what you see is the exact image you share.
-import { W, H, graphRows, layout, paint } from "./art.mjs";
+import { W, H, graphRows, layout, paint, rank } from "./art.mjs";
 
 const SCALE = 2;
 
@@ -40,7 +40,7 @@ export const createCard = (canvas, { onSettled } = {}) => {
   };
 
   const render = (scene) => {
-    const { stats, title, graph, ghost, theme } = scene;
+    const { stats, title, graph, ghost, theme, titled } = scene;
     cancelAnimationFrame(frameId);
     if (scene.format === "portrait") return renderPortrait(scene);
     const alpha = ghost ? 0.14 : 1;
@@ -55,7 +55,7 @@ export const createCard = (canvas, { onSettled } = {}) => {
     const step = (t) => {
       const e = ease(t);
       shown = {
-        title, ghost, theme,
+        title, ghost, theme, tier: !titled || ghost || !stats.length ? null : rank(stats),
         graphs: graphs.map((g, i) => ({ ...g, id: weekId(g.weeks), y: mix(graphsFrom[i].y, g.y, e), alpha: mix(graphsFrom[i].alpha, g.alpha, e) })),
         cells: cells.map((c, i) => (t === 1 ? c : { ...c, ...Object.fromEntries(MOVES.map((k) => [k, mix(from[i][k], c[k], e)])) })),
       };

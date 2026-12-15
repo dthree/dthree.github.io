@@ -34,9 +34,9 @@
   <main>
     <h1>Before AI, some of us used to be really cool</h1>
     <form autocomplete="off" onsubmit="return false">
+      <div class="row name"><label class="site" for="name">Name on card</label><input id="name" placeholder="Anonymous" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><button id="rank" type="button" disabled></button></div>
       <div id="rows"></div>
-      <button id="more" type="button" aria-controls="rows"><span>More</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6.500 8 10.500 12 6.500"/></svg></button>
-      <div class="row name"><label class="site" for="name">Name on card</label><input id="name" placeholder="Anonymous" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></div>
+      <button id="more" class="row" type="button" aria-controls="rows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.500 12 15.500 18 9.500"/></svg><span class="site">More</span></button>
     </form>
     <div class="stage">
       <canvas id="card" role="img"></canvas>
@@ -44,8 +44,9 @@
         <button id="share" class="primary" type="button" hidden>Share</button>
         <button id="post" class="primary" type="button">Post on X</button>
         <button id="link" type="button">Copy link</button>
-        <button id="copy" type="button">Copy image</button>
-        <button id="download" type="button">Download</button>
+        <button id="copy" class="icon" type="button" aria-label="Copy image" data-tip="Copy image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="8.700" cy="9.700" r="1.500"/><path d="M4 17l4.700-4.200 3.300 2.900 4-4.200 4.300 4.300"/></svg></button>
+        <button id="download" class="icon" type="button" aria-label="Download" data-tip="Download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.500 11 12 15.500 16.500 11M5 19.500h14"/></svg></button>
+        <div class="looks">
         <div class="shapes" role="group" aria-label="Card shape">
           <button type="button" data-format-choice="wide" aria-label="Wide card"></button>
           <button type="button" data-format-choice="portrait" aria-label="Portrait card"></button>
@@ -53,6 +54,7 @@
         <div class="themes" role="group" aria-label="Card color">
           <button type="button" data-theme-choice="light" aria-label="Light card"></button>
           <button type="button" data-theme-choice="dark" aria-label="Dark card"></button>
+        </div>
         </div>
         <p id="status" role="status"></p>
       </div>

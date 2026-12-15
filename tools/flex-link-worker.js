@@ -27,11 +27,8 @@ const lookup = async (query) => {
     const res = await ask(`https://rubygems.org/api/v1/owners/${gems}/gems.json`);
     return res.ok ? reply((await res.json()).map((g) => g.name)) : reply({ error: "not found" }, res.status === 404 ? 404 : 502);
   }
-  // Docker shows outsiders one page of a hundred, so ask for the most-pulled hundred
-  const res = await ask(`https://hub.docker.com/v2/repositories/${docker.toLowerCase()}/?page_size=100&ordering=pull_count`);
-  if (!res.ok) return reply({ error: "not found" }, res.status === 404 ? 404 : 502);
-  const images = (await res.json()).results.map((r) => ({ since: r.date_registered, pulls: r.pull_count }));
-  return reply(images);
+  // Docker refuses Cloudflare's addresses, so the server asks it
+  return fetch(`${SERVER}/before-ai/lookup?docker=${docker}`, { cf: { cacheEverything: true, cacheTtlByStatus: { 200: 3600, "300-599": 0 } } });
 };
 
 export default {
