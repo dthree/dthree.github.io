@@ -26,6 +26,10 @@ export function cardStore(db) {
       }
       throw new Error('No free card id');
     },
+    async shared(visitor, id, lookedUp) {
+      await db.query(`INSERT INTO before_ai_shares(visitor, card_id, looked_up) VALUES($1, $2, $3)
+        ON CONFLICT (visitor, card_id) DO UPDATE SET looked_up=excluded.looked_up, shared_at=now()`, [visitor, id, lookedUp]);
+    },
     async find(id) {
       const { rows } = await db.query('SELECT card FROM before_ai_cards WHERE id=$1', [id]);
       return rows[0]?.card ?? null;

@@ -11,15 +11,16 @@ const stat = (key, value, more = {}) => ({ key, value, ...more });
 const link = encode({ name: 'dthree', theme: 'dark', graph: { weeks, years: [weeks] },
   stats: [stat('github', 17287), stat('stackoverflow', 18981, { medals: [14, 70, 104] }), stat('hackernews', 686, { toDate: true })] });
 
-/** The two statements the store makes, with the table's two unique constraints. */
+/** The statements the store makes, with the cards table's two unique constraints. */
 function table() {
-  const rows = new Map();
-  const query = async (sql, [a, b]) => {
+  const rows = new Map(), shares = new Map();
+  const query = async (sql, [a, b, c]) => {
+    if (sql.includes('before_ai_shares')) { shares.set(`${a} ${b}`, c); return { rows: [] }; }
     if (sql.startsWith('INSERT')) { if (!rows.has(a) && ![...rows.values()].includes(b)) rows.set(a, b); return { rows: [] }; }
     if (sql.includes('WHERE card')) return { rows: [...rows].filter(([, card]) => card === a).map(([id]) => ({ id })) };
     return { rows: rows.has(a) ? [{ card: rows.get(a) }] : [] };
   };
-  return { rows, db: { query } };
+  return { rows, shares, db: { query } };
 }
 
 async function start(t, render, { db, admit, fetchDocker } = {}) {
@@ -164,4 +165,21 @@ test('a hidden title stays hidden, and Docker counts are asked for once an hour'
   assert.equal(asked, 1);
   assert.equal((await get('/before-ai/lookup?docker=gone')).status, 404);
   assert.equal((await get('/before-ai/lookup?docker=../x')).status, 400);
+});
+
+test('a share counts once per browser with what was really looked up, and can never cost anyone their link', async t => {
+  const { rows, shares, db } = table(), me = 'a'.repeat(32);
+  const get = await start(t, undefined, { db });
+  const save = async body => (await get('/before-ai/save', 'x', body)).text();
+  const id = await save(`gh=5&npm=9&_by=${me}&_found=github,leetcode,bogus`);
+  assert.deepEqual([...shares], [[`${me} ${id}`, ['github']]], 'only sites on the card count');
+  assert.equal(await save(`gh=5&npm=9&_by=${me}&_found=github`), id);
+  assert.equal(shares.size, 1);
+  assert.equal(rows.get(id), 'gh=5&npm=9', 'nothing about the visitor is in the link');
+  await save('gh=6&_by=nonsense&_found=github');
+  await save('gh=7');
+  assert.equal(shares.size, 1);
+  t.mock.method(console, 'error', () => {});
+  const broken = await start(t, undefined, { db: { query: (sql, args) => sql.includes('before_ai_shares') ? Promise.reject(new Error('down')) : db.query(sql, args) } });
+  assert.match(await (await broken('/before-ai/save', 'x', `gh=8&_by=${me}`)).text(), /^[0-9A-Za-z]{8}$/);
 });

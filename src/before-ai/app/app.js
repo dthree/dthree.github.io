@@ -19,11 +19,13 @@ const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {
 const cache = new Map(Object.entries(saved.version === FOUND_VERSION ? saved.found ?? {} : {}).filter(([, f]) => Date.now() - f.at < FRESH_FOR));
 const picked = saved.picked ?? {}; // "hackernews": "joined", where a site can show one thing or another
 const hidden = new Set(saved.hidden ?? []); // "github.stars": found, but left off the card
+// a random name for this browser, so someone who shares five versions of a card counts once
+const visitor = saved.visitor ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
 };
 let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
 
@@ -292,7 +294,8 @@ let short = { card: "", url: null };
 const shareLink = () => {
   if (short.card === cardLine) return short.url;
   const card = cardLine;
-  const url = fetch(`${LINKS}/before-ai/save`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: card, signal: AbortSignal.timeout(2500) })
+  const found = [...entries.values()].filter((e) => e.stat && e.found).map((e) => e.site.key);
+  const url = fetch(`${LINKS}/before-ai/save`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: `${card}&_by=${visitor}&_found=${found}`, signal: AbortSignal.timeout(2500) })
     .then((res) => { if (!res.ok) throw new Error(`save answered ${res.status}`); return res.text(); })
     .then((id) => `${LINKS}/before-ai/${id}`)
     .catch((error) => {

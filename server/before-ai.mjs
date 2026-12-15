@@ -117,11 +117,18 @@ export const beforeAi = ({ database, render = renderCard, admit = createAdmissio
   const save = async body => {
     // open to other origins so a local copy of the page can make real links
     const headers = { ...NEVER, 'Access-Control-Allow-Origin': '*' };
-    const card = body.length <= 2048 ? readCard(new URLSearchParams(body)) : null;
+    const sent = new URLSearchParams(body.length <= 2048 ? body : ''), card = readCard(sent);
     if (!card) return reply(400, headers);
     if (!admit()) return reply(429, headers);
     // Stored as it will be drawn: filtered, canonical and without anything extra that was sent.
-    return reply(200, { ...headers, 'Content-Type': 'text/plain' }, await store.save(encode(card)));
+    const id = await store.save(encode(card)), visitor = sent.get('_by') ?? '';
+    if (/^[0-9a-f]{32}$/.test(visitor)) {
+      const named = (sent.get('_found') ?? '').split(',');
+      // the link is what they came for; losing a statistic must not cost them it
+      await store.shared(visitor, id, card.stats.map(s => s.key).filter(key => named.includes(key)))
+        .catch(error => console.error('[before-ai] share not counted', error.message));
+    }
+    return reply(200, { ...headers, 'Content-Type': 'text/plain' }, id);
   };
 
   return async request => {
