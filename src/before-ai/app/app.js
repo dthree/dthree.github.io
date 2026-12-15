@@ -15,17 +15,18 @@ const entries = new Map(); // site key → { input, note, eye, toggles, stat, gr
 
 // what was typed, and what was found for it, stays in this browser between visits
 // FOUND_VERSION: raise it whenever a lookup's result changes shape or wording, so old ones are fetched again
-const STORE = "pre-ai-flex", FRESH_FOR = 86400000, FOUND_VERSION = 3;
+const STORE = "pre-ai-flex", FRESH_FOR = 86400000, FOUND_VERSION = 5;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; } })();
 const cache = new Map(Object.entries(saved.version === FOUND_VERSION ? saved.found ?? {} : {}).filter(([, f]) => Date.now() - f.at < FRESH_FOR));
+const picked = saved.picked ?? {}; // "hackernews": "joined", where a site can show one thing or another
 const hidden = new Set(saved.hidden ?? []); // "github.stars": found, but left off the card
 const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], name: nameEdited ? nameInput.value : null, theme })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme })); } catch {}
 };
-let nameEdited = false, blob = null, link = "", hasCard = false, theme = "dark";
+let nameEdited = false, blob = null, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark";
 
 const card = createCard(canvas, {
   onSettled: async () => {
@@ -55,7 +56,7 @@ for (const site of SITES) {
   input.placeholder = site.hint;
   input.id = `in-${site.key}`;
   row.querySelector("label").htmlFor = input.id;
-  const entry = { site, row, input, note: row.querySelector("output"), stat: null, graph: null, timer: 0, abort: null, asked: null };
+  const entry = { site, row, input, note: row.querySelector("output"), stat: null, graph: null, found: null, timer: 0, abort: null, asked: null };
   entries.set(site.key, entry);
   $("rows").append(row);
   entry.eye = row.querySelector(".eye");
@@ -67,6 +68,18 @@ for (const site of SITES) {
     row.querySelector(".parts").append(button);
     return toggle;
   });
+  entry.either = (site.either ?? []).map((option) => {
+    const button = $(`toggle-${option.key}`).content.firstElementChild.cloneNode(true);
+    button.addEventListener("click", () => {
+      hidden.delete(site.key);
+      picked[site.key] = option.key;
+      sync(entry);
+      if (entry.found) arrive(entry, entry.found);
+      save();
+    });
+    row.querySelector(".parts").append(button);
+    return { ...option, button };
+  });
 
   input.addEventListener("input", (e) => read(entry, e.inputType === "insertFromPaste" ? 0 : 550));
   input.addEventListener("change", () => read(entry, 0));
@@ -75,7 +88,7 @@ for (const site of SITES) {
     e.preventDefault();
     read(entry, 0);
     const all = [...entries.values()];
-    all[all.indexOf(entry) + 1]?.input.focus();
+    all.slice(all.indexOf(entry) + 1).find((next) => !next.row.hidden)?.input.focus();
   });
 }
 
@@ -99,6 +112,12 @@ const read = (entry, delay) => {
   if (asked !== entry.asked) entry.abort?.abort();
   entry.asked = asked;
 
+  if (parsed.kind !== "profile") entry.found = null;
+  if (parsed.kind === "profile" && !entry.site.load) {
+    setStat(entry, null);
+    say(entry, "Type the number", "error");
+    return;
+  }
   if (parsed.kind === "profile") {
     say(entry, "", "loading");
     const go = () => { entry.timer = 0; look(entry, parsed.who); };
@@ -124,20 +143,30 @@ const look = async (entry, who) => {
     if (abort.signal.aborted) return;
     if (!cache.has(id)) cache.set(id, { at: Date.now(), stat: found });
     save();
-    if (!found.value && !found.graph) {
-      setStat(entry, null);
-      say(entry, entry.site.key === "github" ? "Nothing before AI" : found.dated ? "Nothing before AI" : "Nothing yet", "error");
-      return;
-    }
-    setStat(entry, found.value ? found : null, found.graph, found.name);
-    say(entry, found.value.toLocaleString("en-US"), "found");
+    arrive(entry, found);
   } catch (error) {
     if (abort.signal.aborted) return;
+    entry.found = null;
     setStat(entry, null);
     const missing = error instanceof NotFound;
-    if (!missing) console.warn(`[pre-ai-flex] ${entry.site.key} lookup failed`, error);
+    if (!missing) console.warn(`[before-ai] ${entry.site.key} lookup failed`, error);
     say(entry, missing ? "Not found" : "Unavailable, type a number", "error");
   }
+};
+
+// puts what a lookup found on the card, in the form this row is set to show
+const arrive = (entry, found) => {
+  entry.found = found;
+  const joined = picked[entry.site.key] === "joined" && found.joined;
+  const stat = joined || (found.value ? found : null);
+  if (!stat && !found.graph) {
+    setStat(entry, null);
+    say(entry, "Nothing before AI", "error");
+    return;
+  }
+  setStat(entry, stat, found.graph, found.name);
+  say(entry, joined ? new Date(Date.UTC(joined.value, joined.month - 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })
+    : found.value.toLocaleString("en-US"), "found");
 };
 
 const setStat = (entry, stat, graph = null, name = null) => {
@@ -185,7 +214,26 @@ const sync = (entry) => {
     t.button.hidden = !choices.includes(t);
     press(t.button, onCard(entry, t.key), t.label);
   }
+  // a choice of two is only a choice when both exist
+  const choice = has && entry.found?.joined, current = picked[entry.site.key] ?? entry.either[0]?.key;
+  for (const o of entry.either) {
+    o.button.hidden = !choice;
+    press(o.button, o.key === current, o.label);
+    o.button.dataset.tip = o.key === current ? `Showing ${o.label}` : `Show ${o.label}`;
+  }
+  tuck();
 };
+
+// ── More: the six main sites always show; the rest show when opened, or when they hold something ─
+const more = $("more");
+const tuck = () => {
+  const extra = [...entries.values()].filter((e) => e.site.more);
+  for (const e of extra) e.row.hidden = !moreOpen && !e.input.value;
+  more.setAttribute("aria-expanded", String(moreOpen));
+  more.firstElementChild.textContent = moreOpen ? "Less" : "More";
+  more.hidden = !moreOpen && extra.every((e) => e.input.value);
+};
+more.addEventListener("click", () => { moreOpen = !moreOpen; tuck(); save(); });
 const retoggle = (entry) => { sync(entry); save(); draw(); };
 
 // ── name: filled from the first profile found until you change it; cleared = anonymous ─
@@ -193,7 +241,7 @@ nameInput.maxLength = NAME_LIMIT;
 nameInput.addEventListener("input", () => { nameEdited = true; save(); draw(); });
 
 // ── card ────────────────────────────────────────────────────────────────
-const ghosts = SITES.map((s) => dress(s.key, { value: 0 }));
+const ghosts = SITES.filter((s) => !s.more).map((s) => dress(s.key, { value: 0 }));
 const ghostGraph = { weeks: Array.from({ length: 53 }, () => Array(7).fill(0)) };
 
 const draw = () => {
@@ -205,12 +253,12 @@ const draw = () => {
   const name = nameInput.value.trim();
   const title = titleFor(name);
   hasCard = stats.length > 0 || Boolean(graph);
-  link = hasCard ? `${LINKS}/pre-ai-flex/card?${encode({ name, theme, stats, graph })}` : "";
+  cardLine = hasCard ? encode({ name, theme, stats, graph }) : "";
   blob = null;
   setEnabled(false);
   status.textContent = "";
   canvas.setAttribute("aria-label", hasCard
-    ? `${title.who}${title.rest}. ${[...stats.map((s) => `${s.value.toLocaleString("en-US")} ${s.title}`), ...(graph ? ["GitHub contribution graph"] : [])].join(". ")}.`
+    ? `${title.who}${title.rest}. ${[...stats.map((s) => `${s.year ? s.value : s.value.toLocaleString("en-US")} ${s.title}`), ...(graph ? ["GitHub contribution graph"] : [])].join(". ")}.`
     : "An empty card");
   card.render(hasCard
     ? { stats, title, theme, ghost: false, graph }
@@ -228,13 +276,44 @@ for (const s of swatches) s.addEventListener("click", () => { setTheme(s.dataset
 // ── sharing ─────────────────────────────────────────────────────────────
 const SLOGAN = "Before AI, some of us used to be really cool";
 
-buttons.post.addEventListener("click", () => {
-  const query = new URLSearchParams({ text: SLOGAN, url: link });
-  window.open(`https://x.com/intent/post?${query}`, "_blank", "noopener");
+// The server keeps the card and answers with a short name for it; the same card always gets the same one.
+// If that fails for any reason, the long link says it all by itself.
+let short = { card: "", url: null };
+const shareLink = () => {
+  if (short.card === cardLine) return short.url;
+  const card = cardLine;
+  const url = fetch(`${LINKS}/before-ai/save`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: card, signal: AbortSignal.timeout(2500) })
+    .then((res) => { if (!res.ok) throw new Error(`save answered ${res.status}`); return res.text(); })
+    .then((id) => `${LINKS}/before-ai/${id}`)
+    .catch((error) => {
+      console.warn("[before-ai] short link unavailable", error);
+      if (short.card === card) short = { card: "", url: null };
+      return `${LINKS}/before-ai/card?${card}`;
+    });
+  short = { card, url };
+  return url;
+};
+// reaching for a share button is reason enough to have the link ready by the click
+for (const b of [buttons.post, buttons.link, buttons.share]) {
+  for (const event of ["pointerenter", "pointerdown", "focus"]) b.addEventListener(event, () => { if (cardLine) shareLink(); });
+}
+
+buttons.post.addEventListener("click", async () => {
+  // opened before the wait, or the browser takes it for a pop-up
+  const tab = window.open("about:blank", "_blank");
+  if (tab) tab.opener = null;
+  const target = `https://x.com/intent/post?${new URLSearchParams({ text: SLOGAN, url: await shareLink() })}`;
+  if (tab) tab.location.href = target; else location.href = target;
 });
 buttons.link.addEventListener("click", async () => {
-  try { await navigator.clipboard.writeText(link); status.textContent = "Link copied"; }
-  catch { status.textContent = "This browser blocked copying."; }
+  try {
+    // Safari only allows a copy that starts inside the click, so hand it the promise
+    await navigator.clipboard.write([new ClipboardItem({ "text/plain": shareLink().then((url) => new Blob([url], { type: "text/plain" })) })]);
+    status.textContent = "Link copied";
+  } catch {
+    try { await navigator.clipboard.writeText(await shareLink()); status.textContent = "Link copied"; }
+    catch { status.textContent = "This browser blocked copying."; }
+  }
 });
 buttons.copy.addEventListener("click", async () => {
   try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); status.textContent = "Image copied"; }
@@ -242,10 +321,10 @@ buttons.copy.addEventListener("click", async () => {
 });
 buttons.download.addEventListener("click", () => {
   const url = URL.createObjectURL(blob);
-  Object.assign(document.createElement("a"), { href: url, download: "pre-ai-flex.png" }).click();
+  Object.assign(document.createElement("a"), { href: url, download: "before-ai.png" }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
 });
-buttons.share.addEventListener("click", () => { navigator.share({ text: SLOGAN, url: link }).catch(() => {}); });
+buttons.share.addEventListener("click", async () => { navigator.share({ text: SLOGAN, url: await shareLink() }).catch(() => {}); });
 // phones hand the link to the system sheet, which has every app on it
 if (matchMedia("(pointer: coarse)").matches && navigator.share) {
   buttons.share.hidden = false;
@@ -255,7 +334,7 @@ if (matchMedia("(pointer: coarse)").matches && navigator.share) {
 setEnabled(false);
 for (const entry of entries.values()) sync(entry);
 fontsReady().then(() => {
-  setTheme(saved.version === FOUND_VERSION && saved.theme === "light" ? "light" : "dark");
+  setTheme(saved.theme === "light" ? "light" : "dark");
   if (typeof saved.name === "string") { nameEdited = true; nameInput.value = saved.name; }
   for (const [key, value] of Object.entries(saved.typed ?? {})) if (entries.has(key)) entries.get(key).input.value = value;
   draw();

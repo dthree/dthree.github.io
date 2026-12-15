@@ -1,9 +1,10 @@
-// A share link carries the card itself, so nothing is stored anywhere. It holds only what the card shows:
-// no handles, no hidden rows, and no name on an anonymous card.
-// The link-preview server (the secrets repo, src/server/pre-ai-flex/link.ts) runs a verbatim copy.
+// A card as one line of text. It holds only what the card shows: no handles, no hidden rows, and no name on an
+// anonymous card. A short link stores this line on the server; a long link carries it in the address.
+// The link-preview server (the secrets repo, src/server/before-ai/link.ts) runs a verbatim copy.
 import { MARKS } from "./art.mjs";
 
-const SHORT = { github: "gh", stackoverflow: "so", npm: "npm", leetcode: "lc", hackernews: "hn", typing: "wpm" };
+const SHORT = { github: "gh", stackoverflow: "so", npm: "npm", leetcode: "lc", hackernews: "hn", typing: "wpm",
+  pypi: "py", docker: "dk", crates: "cr", gems: "rb", dribbble: "dr", codepen: "cp" };
 const CELLS = 53 * 7, YEAR_BYTES = Math.ceil(CELLS / 3), EMPTY = 5; // three squares to a byte; 5 = no square
 export const NAME_LIMIT = 40;
 
@@ -31,7 +32,8 @@ const unpack = (text) => {
 export const encode = ({ name, theme, stats, graph }) => {
   const query = new URLSearchParams();
   if (name) query.set("n", name);
-  for (const { key, value, toDate, medals } of stats) {
+  for (const { key, value, toDate, medals, year, month } of stats) {
+    if (year) { query.set(SHORT[key], `${value}${String(month).padStart(2, "0")}j`); continue; }
     query.set(SHORT[key], `${value}${toDate ? "d" : ""}${medals ? `.${medals.join(".")}` : ""}`);
   }
   if (graph) query.set("g", pack(stats.length ? [graph.weeks] : graph.years));
@@ -47,6 +49,8 @@ export const decode = (query) => {
   for (const key of Object.keys(MARKS)) {
     const text = query.get(SHORT[key]);
     if (text === null) continue;
+    const joined = key === "hackernews" && text.match(/^(20[01]\d|202[0-2])(0[1-9]|1[0-2])j$/);
+    if (joined) { stats.push(dress(key, { value: Number(joined[1]), year: true, month: Number(joined[2]) })); continue; }
     const m = text.match(/^(\d{1,15})(d?)(?:\.(\d{1,6})\.(\d{1,6})\.(\d{1,6}))?$/);
     if (!m || !Number(m[1]) || (m[3] && key !== "stackoverflow")) return null;
     stats.push(dress(key, { value: Number(m[1]), toDate: Boolean(m[2]), medals: m[3] ? m.slice(3).map(Number) : null }));
@@ -57,10 +61,11 @@ export const decode = (query) => {
   return { name, stats, graph: years && { weeks: years[years.length - 1], years }, theme: query.get("t") === "l" ? "light" : "dark" };
 };
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 // a number as the card draws it
 export const dress = (key, stat) => {
   const { title, toDate, color, icon } = MARKS[key];
-  return { ...stat, key, color, icon, title: stat.toDate && toDate ? toDate : title };
+  return { ...stat, key, color, icon, title: stat.year ? `joined in ${MONTHS[stat.month - 1]}` : stat.toDate && toDate ? toDate : title };
 };
 
 export const titleFor = (name) => ({ who: name || "Me,", rest: " before AI" });

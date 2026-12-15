@@ -11,6 +11,17 @@
 html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100dvh; background: var(--bg); color: var(--text); font: 400 16px/1.4 Geist, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 
+/* the site's own nav and sign-off, in this page's type */
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem 1.5rem; padding: 0 clamp(1.25rem, 4vw, 4rem); font-size: 0.875rem; color: var(--muted); }
+header, footer, main { width: 100%; }
+header { height: 72px; }
+header .home { color: var(--text); font-weight: 600; }
+header nav { display: flex; gap: 1.5rem; }
+header a, footer a { color: inherit; text-decoration: none; transition: color 0.15s; }
+header a:hover, footer a:hover { color: var(--text); }
+footer { position: fixed; inset: auto 0 0; height: 48px; border-top: 1px solid var(--rule); background: var(--bg); }
+footer a { color: var(--text); }
+
 main {
   display: grid;
   grid-template-columns: minmax(380px, 460px) minmax(0, 1fr);
@@ -19,7 +30,7 @@ main {
   column-gap: clamp(2rem, 5vw, 5rem);
   max-width: 1480px;
   margin: 0 auto;
-  padding: clamp(2rem, 10vh, 7rem) clamp(1.25rem, 4vw, 4rem) 3rem;
+  padding: clamp(1rem, 5vh, 4rem) clamp(1.25rem, 4vw, 4rem) calc(48px + 3rem);
 }
 h1 { grid-area: title; margin: -0.15em 0 1.75rem; font-size: clamp(1.9rem, 2.9vw, 2.6rem); font-weight: 600; line-height: 1.06; letter-spacing: -0.04em; text-wrap: balance; }
 form { grid-area: form; }
@@ -37,7 +48,11 @@ form { grid-area: form; }
 .row output { font-size: 0.875rem; font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 .row[data-state="error"] output { color: var(--error); }
 .row[data-state="loading"] output { width: 14px; height: 14px; border: 2px solid var(--rule); border-top-color: var(--text); border-radius: 50%; animation: spin 0.7s linear infinite; }
-.row.name { margin-top: 1.25rem; border-top: 1px solid var(--rule); grid-template-columns: calc(18px + 118px + 0.75rem) minmax(0, 1fr); }
+#more { display: flex; align-items: center; gap: 0.35rem; height: 48px; padding: 0; border: 0; color: var(--muted); }
+#more:hover { color: var(--text); }
+#more svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
+#more[aria-expanded="true"] svg { transform: rotate(180deg); }
+.row.name { margin-top: 0.25rem; border-top: 1px solid var(--rule); grid-template-columns: calc(18px + 118px + 0.75rem) minmax(0, 1fr); }
 
 /* what a profile brought in: in colour when it's on the card, grey when it's left off */
 .parts { display: flex; margin-right: -0.25rem; }
@@ -81,7 +96,11 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 [hidden] { display: none !important; }
 
 @media (max-width: 900px) {
-  main { display: flex; flex-direction: column; padding: 1.5rem 1.25rem 2.5rem; }
+  header { height: 60px; }
+  header nav { gap: 1.1rem; }
+  /* typing on a phone needs every line it can get, so here the footer ends the page instead of floating */
+  footer { position: static; flex-wrap: wrap; height: auto; padding-block: 1rem; }
+  main { display: flex; flex-direction: column; padding: 0.75rem 1.25rem 2.5rem; }
   h1 { margin-bottom: 1.1rem; }
   /* the preview stays in view while you type; the buttons scroll away with the form */
   .stage { display: contents; }

@@ -89,7 +89,7 @@ const contributionGraph = async (user, signal) => {
     return days.length ? busiestYears(days) : null;
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    console.warn("[pre-ai-flex] contribution graph unavailable", error);
+    console.warn("[before-ai] contribution graph unavailable", error);
     return null;
   }
 };
@@ -98,7 +98,7 @@ const github = async ({ handle }, signal) => {
   const user = encodeURIComponent(handle);
   const [repos, graph] = await Promise.all([ownedRepos(user, signal), contributionGraph(user, signal)]);
   return {
-    name: handle, dated: true, graph,
+    name: handle, dated: false, toDate: true, graph,
     value: repos.reduce((sum, r) => sum + r.stargazers_count, 0),
   };
 };
@@ -241,12 +241,17 @@ const leetcode = async ({ handle }, signal) => {
   throw failure;
 };
 
-// ── Hacker News: karma has no history ───────────────────────────────────
+// ── Hacker News: karma has no history, but the day someone joined is a pre-AI fact ─
+const joinedBefore = (seconds) => {
+  if (seconds >= CUTOFF_SECONDS) return null;
+  const date = new Date(seconds * 1000);
+  return { value: date.getUTCFullYear(), month: date.getUTCMonth() + 1, year: true };
+};
 const hackernews = async ({ handle }, signal) => {
   const user = await getJson(`https://hacker-news.firebaseio.com/v0/user/${encodeURIComponent(handle)}.json`, signal);
   if (!user) throw new NotFound();
   return {
-    name: user.id, value: user.karma, dated: false, toDate: true,
+    name: user.id, value: user.karma, dated: false, toDate: true, joined: joinedBefore(user.created),
   };
 };
 
@@ -258,6 +263,59 @@ const typing = async ({ handle }, signal) => {
   return {
     name: data.name, value: best ? Math.round(best.wpm) : 0, dated: false,
   };
+};
+
+// ── PyPI and RubyGems: ClickHouse keeps both sites' daily download counts in a public database ─
+const askClickHouse = async (sql, signal) => {
+  const res = await fetch("https://sql-clickhouse.clickhouse.com/?user=demo&default_format=JSONCompact", { method: "POST", body: sql, signal });
+  if (!res.ok) throw new Error(`${res.status} from ClickHouse`);
+  return (await res.json()).data;
+};
+const quoted = (names) => names.map((n) => `'${n}'`).join(",");
+const SAFE_NAME = /^[\w.-]+$/;
+
+// PyPI has no public list of what someone maintains, so this takes the packages themselves
+const pypi = async ({ handle }, signal) => {
+  const names = [...new Set(handle.split(/[\s,]+/).filter(Boolean).map((n) => n.toLowerCase().replace(/[-_.]+/g, "-")))];
+  if (!names.length || names.length > 200 || !names.every((n) => SAFE_NAME.test(n))) throw new NotFound();
+  const rows = await askClickHouse(`SELECT sum(count), sumIf(count, date <= '${CUTOFF}') FROM pypi.pypi_downloads_per_day WHERE project IN (${quoted(names)})`, signal);
+  if (!Number(rows[0][0])) throw new NotFound();
+  return { name: null, value: Number(rows[0][1]), dated: true };
+};
+
+// these two refuse calls from other sites' pages, so dthree.me asks for us (tools/flex-link-worker.js)
+const LOOKUP = "https://dthree.me/before-ai/lookup";
+
+const gems = async ({ handle, gem }, signal) => {
+  const names = gem ? [gem] : await getJson(`${LOOKUP}?gems=${encodeURIComponent(handle)}`, signal);
+  const safe = names.filter((n) => SAFE_NAME.test(n));
+  if (!safe.length) throw new NotFound();
+  const rows = await askClickHouse(`SELECT sum(t) FROM (SELECT max(total_downloads) AS t FROM rubygems.daily_downloads WHERE name IN (${quoted(safe)}) AND date <= '${CUTOFF}' GROUP BY name)`, signal);
+  return { name: gem ? null : handle, value: Number(rows[0][0]), dated: true };
+};
+
+const docker = async ({ handle }, signal) => {
+  const images = await getJson(`${LOOKUP}?docker=${encodeURIComponent(handle)}`, signal);
+  if (!images.length) throw new NotFound();
+  const value = images.filter((i) => i.since.slice(0, 10) <= CUTOFF).reduce((sum, i) => sum + i.pulls, 0);
+  return { name: handle, value, dated: false, toDate: true };
+};
+
+// ── crates.io: totals only, for crates that existed by the cutoff ───────
+const crates = async ({ handle, crate }, signal) => {
+  const API = "https://crates.io/api/v1";
+  const found = [];
+  if (crate) found.push((await getJson(`${API}/crates/${encodeURIComponent(crate)}`, signal)).crate);
+  else {
+    const { user } = await getJson(`${API}/users/${encodeURIComponent(handle)}`, signal);
+    for (let page = 1; page <= 10; page++) {
+      const { crates: batch, meta } = await getJson(`${API}/crates?user_id=${user.id}&per_page=100&page=${page}`, signal);
+      found.push(...batch);
+      if (!batch.length || found.length >= meta.total) break;
+    }
+  }
+  const value = found.filter((c) => c.created_at.slice(0, 10) <= CUTOFF).reduce((sum, c) => sum + c.downloads, 0);
+  return { name: crate ? null : handle, value, dated: false, toDate: true };
 };
 
 const path = (url) => url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
@@ -291,12 +349,34 @@ const SITES = [
   },
   {
     key: "hackernews", label: "Hacker News", hint: "username or number", load: hackernews,
+    // one or the other: the first is the default
+    either: [{ key: "karma", label: "karma" }, { key: "joined", label: "join date" }],
     host: /^news\.ycombinator\.com$/, fromLink: (u) => ({ handle: u.searchParams.get("id") }),
   },
   {
     key: "typing", label: "Typing speed", hint: "Monkeytype or WPM", load: typing,
     host: /(^|\.)monkeytype\.com$/, fromLink: (u) => ({ handle: path(u)[1] }),
   },
+  // the rest sit under "More", biggest package sites first
+  {
+    key: "pypi", label: "PyPI", more: true, hint: "package names or number", load: pypi,
+    host: /(^|\.)pypi\.org$/, fromLink: (u) => { const p = path(u); return { handle: p[0] === "project" ? p[1] : null }; },
+  },
+  {
+    key: "docker", label: "Docker Hub", more: true, hint: "username or number", load: docker,
+    host: /^hub\.docker\.com$/, fromLink: (u) => { const p = path(u); return { handle: p[0] === "u" || p[0] === "r" ? p[1] : p[0] }; },
+  },
+  {
+    key: "crates", label: "crates.io", more: true, hint: "username or number", load: crates,
+    host: /^crates\.io$/, fromLink: (u) => { const p = path(u); return p[0] === "crates" ? { crate: p[1] } : { handle: p[1] }; },
+  },
+  {
+    key: "gems", label: "RubyGems", more: true, hint: "username or number", load: gems,
+    host: /^rubygems\.org$/, fromLink: (u) => { const p = path(u); return p[0] === "gems" ? { gem: p[1] } : { handle: p[1] }; },
+  },
+  // neither of these lets a page look anyone up
+  { key: "dribbble", label: "Dribbble", more: true, hint: "followers", host: /(^|\.)dribbble\.com$/, fromLink: () => null },
+  { key: "codepen", label: "CodePen", more: true, hint: "hearts", host: /(^|\.)codepen\.io$/, fromLink: () => null },
 ];
 
 // what someone typed: a plain number, a link (to any of the sites), or a handle
@@ -312,6 +392,7 @@ const parse = (raw) => {
     let url;
     try { url = new URL(/^https?:/i.test(text) ? text : `https://${text}`); } catch { return { kind: "badlink" }; }
     const site = SITES.find((s) => s.host.test(url.hostname));
+    if (site && !site.load) return { kind: "profile", site: site.key, who: {} };
     const who = site?.fromLink(url);
     return who && Object.values(who).some(Boolean) ? { kind: "profile", site: site.key, who } : { kind: "badlink" };
   }
