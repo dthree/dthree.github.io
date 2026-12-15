@@ -253,6 +253,7 @@ if (matchMedia("(pointer: coarse)").matches && navigator.share) {
 }
 
 setEnabled(false);
+for (const entry of entries.values()) sync(entry);
 fontsReady().then(() => {
   setTheme(saved.version === FOUND_VERSION && saved.theme === "light" ? "light" : "dark");
   if (typeof saved.name === "string") { nameEdited = true; nameInput.value = saved.name; }
