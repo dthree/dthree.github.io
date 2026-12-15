@@ -1,6 +1,6 @@
 // A card as one line of text. It holds only what the card shows: no handles, no hidden rows, and no name on an
 // anonymous card. A short link stores this line on the server; a long link carries it in the address.
-// The link-preview server (the secrets repo, src/server/before-ai/link.ts) runs a verbatim copy.
+// The page and the site's server (server/before-ai.mjs) both use this file.
 import { MARKS } from "./art.mjs";
 
 const SHORT = { github: "gh", stackoverflow: "so", npm: "npm", leetcode: "lc", hackernews: "hn", typing: "wpm",

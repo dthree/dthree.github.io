@@ -1,6 +1,6 @@
 // How a card looks: the one place it is laid out and drawn.
-// The page draws with it on a canvas; the link-preview server (the secrets repo, src/server/before-ai/art.ts)
-// runs a verbatim copy against an SVG surface. Change it here, then copy it there.
+// The page draws with it on a canvas; the site's server (server/before-ai.mjs) uses the same
+// file against an SVG surface for link previews.
 //
 // 1200×630 is the link-preview shape, and X shows it uncropped in the feed. A phone shows it about
 // 345px wide, so nothing is set smaller than 26px. The only colour comes from the sites themselves:

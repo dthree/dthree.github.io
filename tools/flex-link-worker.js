@@ -4,13 +4,13 @@
 //         dthree.me/before-ai/app/*     none (its files)
 //         dthree.me/pre-ai-flex/card*   this Worker (links shared before the move)
 //
-// GitHub Pages serves the page. What needs a server goes to the Secrets Project's (its repo, src/server/before-ai):
+// GitHub Pages serves the page. What needs a server goes to this site's own (server/ in this repo):
 //   <id>, <id>.png      a short link and its preview image
 //   card, card.png      the same, with the whole card in the address
 //   save                stores a card, answers with its id
 // and "lookup" fetches public counts from the two package sites that refuse calls from other sites' pages:
 //   ?docker=name → [{ since, pulls }]   ?gems=name → ["gem", …]
-const SERVER = "https://thesecretsproject.com";
+const SERVER = "https://server.dthree.me";
 const CARD = /^\/(before-ai\/(card|[0-9A-Za-z]{8})|pre-ai-flex\/card)(\.png)?$/;
 const NAME = /^[\w.-]{1,60}$/;
 
