@@ -1,6 +1,7 @@
 // Cloudflare Worker "dthree-flex-links", on the route dthree.me/pre-ai-flex/card*
 // GitHub Pages serves everything else. These two paths need a server to draw each card's preview image,
 // and the one that does it is the Secrets Project's (its repo, src/server/pre-ai-flex). Nobody sees that address.
+// The route also matches any file there starting with "card", so the page must not have one.
 // Deployed by hand from the Cloudflare dashboard; keep this copy in step.
 const SERVER = "https://thesecretsproject.com";
 const PATHS = ["/pre-ai-flex/card", "/pre-ai-flex/card.png"];

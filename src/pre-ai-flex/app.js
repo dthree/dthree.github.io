@@ -1,5 +1,5 @@
 import { MARKS } from "./art.mjs";
-import { createCard, fontsReady } from "./card.js";
+import { createCard, fontsReady } from "./canvas.js";
 import { NAME_LIMIT, dress, encode, titleFor } from "./link.mjs";
 import { SITES, parse, NotFound } from "./sources.js";
 
