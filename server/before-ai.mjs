@@ -46,7 +46,7 @@ const reply = (status, headers = {}, body = '') => ({ status, headers, body });
 const NEVER = { 'Cache-Control': 'no-store' };
 
 /** Answers { status, headers, body } for a request, or null when the path isn't one of these. */
-export const beforeAi = ({ database, dev = false, render = renderCard, admit = createAdmission(), fetchDocker = fetch }) => {
+export const beforeAi = ({ database, render = renderCard, admit = createAdmission(), fetchDocker = fetch }) => {
   const store = cardStore(database);
   const kept = new Map();
   let line = Promise.resolve(), waiting = 0;
@@ -76,8 +76,7 @@ export const beforeAi = ({ database, dev = false, render = renderCard, admit = c
   const page = (request, card, link, src) => {
     const headers = { 'Cache-Control': 'private, no-store', Vary: 'User-Agent' };
     if (!card || !PREVIEWER.test(request.agent)) return reply(302, { ...headers, Location: GENERATOR });
-    const origin = dev ? `http://${request.host}` : ADDRESS;
-    const { who, rest } = titleFor(card.name), title = escape(who + rest), url = escape(origin + link), shown = escape(origin + src);
+    const { who, rest } = titleFor(card.name), title = escape(who + rest), url = escape(ADDRESS + link), shown = escape(ADDRESS + src);
     return reply(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }, '<!doctype html><html lang="en"><head><meta charset="utf-8">'
       + `<title>${title}</title><meta name="description" content="${SLOGAN}"><meta name="robots" content="noindex">`
       + `<meta property="og:type" content="website"><meta property="og:url" content="${url}">`
@@ -112,7 +111,8 @@ export const beforeAi = ({ database, dev = false, render = renderCard, admit = c
   };
 
   const save = async body => {
-    const headers = dev ? { ...NEVER, 'Access-Control-Allow-Origin': '*' } : NEVER;
+    // open to other origins so a local copy of the page can make real links
+    const headers = { ...NEVER, 'Access-Control-Allow-Origin': '*' };
     const card = body.length <= 2048 ? readCard(new URLSearchParams(body)) : null;
     if (!card) return reply(400, headers);
     if (!admit()) return reply(429, headers);

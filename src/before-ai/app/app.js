@@ -3,10 +3,9 @@ import { createCard, fontsReady } from "./canvas.js";
 import { NAME_LIMIT, dress, encode, titleFor } from "./link.mjs";
 import { SITES, parse, NotFound } from "./sources.js";
 
-// share links answer X with a picture of this exact card and send people here. GitHub Pages can't make a
-// picture per link, so on dthree.me that one path is passed to a server (tools/flex-link-worker.js)
-const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
-const LINKS = LOCAL ? "http://127.0.0.1:5173" : "https://dthree.me";
+// Links always live on the real site, even when this page is a local copy: a link to one's own machine is
+// no use to anyone it is shared with.
+const LINKS = "https://dthree.me";
 const $ = (id) => document.getElementById(id);
 const canvas = $("card"), nameInput = $("name"), status = $("status");
 const buttons = { share: $("share"), link: $("link"), copy: $("copy"), download: $("download"), post: $("post") };
