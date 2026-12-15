@@ -14,7 +14,7 @@ function browserKey(){
 }
 
 export function company(cats,names,s,motion){
-  const base=location.hostname==='dthree.github.io'?'https://thesecretsproject.com':'http://127.0.0.1:5173'
+  const base=location.hostname==='dthree.me'?'https://thesecretsproject.com':'http://127.0.0.1:5173'
   const id=browserKey(),bar=$('company'),picker=$('cats')
   const portraits=cats.map(cat=>picker.querySelector('[data-cat="'+cat+'"]'))
   const labels=portraits.map(p=>p.getAttribute('aria-label'))

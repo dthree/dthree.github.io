@@ -1,0 +1,66 @@
+// A share link carries the card itself, so nothing is stored anywhere. It holds only what the card shows:
+// no handles, no hidden rows, and no name on an anonymous card.
+// The link-preview server (the secrets repo, src/server/pre-ai-flex/link.ts) runs a verbatim copy.
+import { MARKS } from "./art.mjs";
+
+const SHORT = { github: "gh", stackoverflow: "so", npm: "npm", leetcode: "lc", hackernews: "hn", typing: "wpm" };
+const CELLS = 53 * 7, YEAR_BYTES = Math.ceil(CELLS / 3), EMPTY = 5; // three squares to a byte; 5 = no square
+export const NAME_LIMIT = 40;
+
+const pack = (years) => {
+  const bytes = years.flatMap((weeks) => {
+    const cells = weeks.flat().map((level) => level ?? EMPTY);
+    return Array.from({ length: YEAR_BYTES }, (_, i) => [0, 1, 2].reduce((sum, j) => sum * 6 + (cells[i * 3 + j] ?? EMPTY), 0));
+  });
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+const unpack = (text) => {
+  if (!/^[\w-]+$/.test(text) || text.length > 500) return null;
+  let raw;
+  try { raw = atob(text.replace(/-/g, "+").replace(/_/g, "/")); } catch { return null; }
+  const years = raw.length / YEAR_BYTES;
+  if (![1, 2, 3].includes(years)) return null;
+  const cells = [...raw].flatMap((c) => { const b = c.charCodeAt(0); return [Math.floor(b / 36), Math.floor(b / 6) % 6, b % 6]; });
+  return Array.from({ length: years }, (_, y) => Array.from({ length: 53 }, (_, w) => Array.from({ length: 7 }, (_, d) => {
+    const level = cells[y * YEAR_BYTES * 3 + w * 7 + d];
+    return level >= EMPTY ? null : level;
+  })));
+};
+
+export const encode = ({ name, theme, stats, graph }) => {
+  const query = new URLSearchParams();
+  if (name) query.set("n", name);
+  for (const { key, value, toDate, medals } of stats) {
+    query.set(SHORT[key], `${value}${toDate ? "d" : ""}${medals ? `.${medals.join(".")}` : ""}`);
+  }
+  if (graph) query.set("g", pack(stats.length ? [graph.weeks] : graph.years));
+  if (theme === "light") query.set("t", "l");
+  return query.toString();
+};
+
+// null unless the query describes a card this page could have made
+export const decode = (query) => {
+  const name = (query.get("n") ?? "").trim();
+  if ([...name].length > NAME_LIMIT) return null;
+  const stats = [];
+  for (const key of Object.keys(MARKS)) {
+    const text = query.get(SHORT[key]);
+    if (text === null) continue;
+    const m = text.match(/^(\d{1,15})(d?)(?:\.(\d{1,6})\.(\d{1,6})\.(\d{1,6}))?$/);
+    if (!m || !Number(m[1]) || (m[3] && key !== "stackoverflow")) return null;
+    stats.push(dress(key, { value: Number(m[1]), toDate: Boolean(m[2]), medals: m[3] ? m.slice(3).map(Number) : null }));
+  }
+  const g = query.get("g"), years = g === null ? null : unpack(g);
+  if (g !== null && !years) return null;
+  if (!stats.length && !years) return null;
+  return { name, stats, graph: years && { weeks: years[years.length - 1], years }, theme: query.get("t") === "l" ? "light" : "dark" };
+};
+
+// a number as the card draws it
+export const dress = (key, stat) => {
+  const { title, toDate, color, icon } = MARKS[key];
+  return { ...stat, key, color, icon, title: stat.toDate && toDate ? toDate : title };
+};
+
+export const titleFor = (name) => ({ who: name || "Me,", rest: " before AI" });

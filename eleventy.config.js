@@ -258,6 +258,7 @@ export default function (config) {
   config.addPassthroughCopy("src/ledger");
   config.addPassthroughCopy("src/cat-home-simulator");
   config.addPassthroughCopy("src/cat-petting-simluator-2-0");
+  config.addPassthroughCopy("src/pre-ai-flex");
   config.addPassthroughCopy("src/commonpedia");
   config.addPassthroughCopy("src/northbridge-times");
   config.addPassthroughCopy("src/status");
