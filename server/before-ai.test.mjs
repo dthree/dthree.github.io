@@ -183,3 +183,20 @@ test('a share counts once per browser with what was really looked up, and can ne
   const broken = await start(t, undefined, { db: { query: (sql, args) => sql.includes('before_ai_shares') ? Promise.reject(new Error('down')) : db.query(sql, args) } });
   assert.match(await (await broken('/before-ai/save', 'x', `gh=8&_by=${me}`)).text(), /^[0-9A-Za-z]{8}$/);
 });
+
+test('a ranked card keeps its shape through a link and puts each site rank under its number', async () => {
+  const { decode } = await import('../src/before-ai/app/link.mjs');
+  const { topOf, bestRank, shareOf } = await import('../src/before-ai/app/ranks.mjs');
+  const card = decode(new URLSearchParams(encode({ name: 'dthree', theme: 'dark', format: 'ranked', stats: [stat('stackoverflow', 18981), stat('typing', 125)] })));
+  assert.equal(card.format, 'ranked');
+  assert.equal(decode(new URLSearchParams(link)).format, 'wide', 'older links keep the wide card');
+  const so = { key: 'stackoverflow', value: 18981 };
+  assert.ok(shareOf(so) < 0.001, 'nearly twenty thousand reputation is rare');
+  assert.match(topOf(so), /^top 0\.0\d%$/);
+  assert.equal(topOf({ key: 'stackoverflow', value: 1 }), null, 'a rank is only shown when it flatters');
+  assert.equal(topOf({ key: 'dribbble', value: 50000 }), null, 'a site without a table has no rank');
+  assert.equal(topOf({ key: 'hackernews', value: 2015, year: true }), null);
+  assert.match(bestRank(card.stats), /^top [\d.]+% (on Stack Overflow|at typing)$/);
+  const png = await renderCard(card);
+  assert.equal(png.subarray(1, 4).toString(), 'PNG');
+});

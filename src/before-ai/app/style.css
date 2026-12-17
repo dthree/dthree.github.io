@@ -109,6 +109,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .looks button[aria-pressed="true"]::before { opacity: 1; }
 .shapes button::before { width: 20px; height: 13px; border: 1.75px solid currentColor; border-radius: 3px; }
 .shapes button[data-format-choice="portrait"]::before { width: 13px; height: 18px; }
+.shapes button[data-format-choice="ranked"]::before { content: "%"; display: grid; place-items: center; font: 600 9px/1 Geist, "Helvetica Neue", Arial, sans-serif; }
 .looks .themes button::before { width: 16px; height: 16px; border: 1.5px solid #fff; border-radius: 50%; background: #fff; opacity: 1; }
 .themes button[data-theme-choice="dark"]::before { background: #0f1012; }
 .actions .icon { position: relative; width: 44px; padding: 0; display: grid; place-items: center; }

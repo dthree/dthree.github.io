@@ -1,4 +1,5 @@
 import { MARKS, TITLES, rank } from "./art.mjs";
+import { bestRank } from "./ranks.mjs";
 import { createCard, fontsReady } from "./canvas.js";
 import { NAME_LIMIT, dress, encode, titleFor } from "./link.mjs";
 import { SITES, parse, NotFound } from "./sources.js";
@@ -26,9 +27,9 @@ const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], titled, picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], titled, picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, shape: format })); } catch {}
 };
-let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
+let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "ranked", cardStats = [];
 
 const card = createCard(canvas);
 
@@ -258,6 +259,7 @@ const draw = () => {
   rankToggle.textContent = TITLES[rank(stats)];
   hasCard = stats.length > 0 || Boolean(graph);
   cardLine = hasCard ? encode({ name, theme, format, titled, stats, graph }) : "";
+  cardStats = hasCard ? stats : [];
   setEnabled(hasCard);
   status.textContent = "";
   canvas.setAttribute("aria-label", hasCard
@@ -286,7 +288,12 @@ for (const s of shapes) s.addEventListener("click", () => { setFormat(s.dataset.
 // the post is in the sharer's voice and ends on a question, so it starts a comparison instead of an ad
 const POSTS = ["Before AI, I had potential. What about you?", "Before AI, I was sort of awesome. What were you?",
   "Before AI, I was kind of a big deal. What were you?", "Before AI, I was legendary. What were you?"];
-const postText = () => (!titled || rankToggle.disabled ? "Before AI, some of us used to be really cool" : POSTS[TITLES.indexOf(rankToggle.textContent)]);
+// the ranked card leads with where its best number stands
+const postText = () => {
+  const best = format === "ranked" && bestRank(cardStats);
+  if (best) return `Before AI, I was ${best}. What were you?`;
+  return !titled || rankToggle.disabled ? "Before AI, some of us used to be really cool" : POSTS[TITLES.indexOf(rankToggle.textContent)];
+};
 
 // The server keeps the card and answers with a short name for it; the same card always gets the same one.
 // If that fails for any reason, the long link says it all by itself.
@@ -348,7 +355,7 @@ setEnabled(false);
 for (const entry of entries.values()) sync(entry);
 fontsReady().then(() => {
   setTheme(saved.theme === "light" ? "light" : "dark");
-  setFormat(saved.format === "portrait" ? "portrait" : "wide");
+  setFormat(["ranked", "wide", "portrait"].includes(saved.shape) ? saved.shape : "ranked");
   if (typeof saved.name === "string") { nameEdited = true; nameInput.value = saved.name; }
   for (const [key, value] of Object.entries(saved.typed ?? {})) if (entries.has(key)) entries.get(key).input.value = value;
   draw();

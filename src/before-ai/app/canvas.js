@@ -1,5 +1,6 @@
 // The card on the page is one canvas: what you see is the exact image you share.
 import { W, H, graphRows, layout, paint, rank } from "./art.mjs";
+import { ranked } from "./ranks.mjs";
 
 const SCALE = 2;
 
@@ -46,7 +47,7 @@ export const createCard = (canvas) => {
     cancelAnimationFrame(frameId);
     if (scene.format === "portrait") return renderPortrait(scene);
     const alpha = ghost ? 0.14 : 1;
-    const cells = layout(ctx, stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha }));
+    const cells = layout(ctx, scene.format === "ranked" && !ghost ? ranked(stats) : stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha }));
     const before = new Map((shown && !shown.ghost ? shown.cells : []).map((c) => [c.stat.key, c]));
     const from = cells.map((c) => before.get(c.stat.key) ?? { ...c, y: c.y + 14, labelY: c.labelY + 14, value: c.value * 0.5, alpha: 0 });
     const graphs = graphRows(graph, !stats.length).map((g) => ({ ...g, alpha: ghost ? 0.7 : 1 }));

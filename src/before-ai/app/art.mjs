@@ -6,6 +6,8 @@
 // 345px wide, so nothing is set smaller than 26px. The only colour comes from the sites themselves:
 // their marks, Stack Overflow's medals and GitHub's own graph.
 
+import { ranked } from "./ranks.mjs";
+
 // each site as the card shows it, in the card's order. `toDate` is the wording when the number is today's total
 // rather than the total from before ChatGPT. `steps` are where a number becomes sort of awesome, a big deal and
 // legendary. They pick the big number on a card of five or seven, and the title on the portrait card
@@ -95,8 +97,14 @@ const labelParts = (ctx, stat, size, roomy) => {
   setFont(ctx, size, 500, -0.01);
   const marks = stat.marks ?? [stat];
   const parts = marks.map((m, i) => ({ kind: "mark", icon: m.icon, color: m.color, w: size * 1.02, after: size * (i < marks.length - 1 ? 0.24 : 0.36) }));
-  if (!stat.medals || roomy) parts.push({ kind: "word", str: stat.title, w: ctx.measureText(stat.title).width, after: size * 0.8 });
-  (stat.medals ?? []).forEach((n, i) => {
+  // on the ranked card the rank follows the word, in ink, and Stack Overflow's medals give way to it
+  if (!stat.medals || roomy || stat.top) parts.push({ kind: "word", str: stat.title, w: ctx.measureText(stat.title).width, after: size * (stat.top ? 0.42 : 0.8) });
+  if (stat.top) {
+    setFont(ctx, size, 600, -0.01);
+    parts.push({ kind: "top", str: stat.top, w: ctx.measureText(stat.top).width, after: 0 });
+    setFont(ctx, size, 500, -0.01);
+  }
+  (stat.top ? [] : stat.medals ?? []).forEach((n, i) => {
     if (!n) return;
     parts.push({ kind: "dot", color: MEDALS[i], w: size * 0.5, after: size * 0.24 });
     parts.push({ kind: "word", str: full(n), w: ctx.measureText(full(n)).width, after: size * 0.5 });
@@ -120,6 +128,11 @@ const drawLabel = (ctx, stat, x, y, size, roomy, theme, icon) => {
       ctx.beginPath();
       ctx.arc(at + p.w / 2, y - size * 0.34, p.w / 2, 0, Math.PI * 2);
       ctx.fill();
+    } else if (p.kind === "top") {
+      setFont(ctx, size, 600, -0.01);
+      ctx.fillStyle = theme.ink;
+      ctx.fillText(p.str, at, y);
+      setFont(ctx, size, 500, -0.01);
     } else {
       ctx.fillStyle = theme.muted;
       ctx.fillText(p.str, at, y);
@@ -471,6 +484,6 @@ const portrait = (ctx, { title, theme: name, stats: all, graph, ghost, titled: w
 // the whole card at rest, with nothing moving
 export const still = (ctx, { stats, title, graph, theme, format, titled = true }) => format === "portrait" ? { format, stats, title, graph, theme, titled } : ({
   title, theme, tier: titled && stats.length ? rank(stats) : null,
-  cells: layout(ctx, stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha: 1 })),
+  cells: layout(ctx, format === "ranked" ? ranked(stats) : stats, Boolean(graph)).map((c) => ({ ...c, value: c.stat.value, alpha: 1 })),
   graphs: graphRows(graph, !stats.length).map((g) => ({ ...g, alpha: 1 })),
 });
