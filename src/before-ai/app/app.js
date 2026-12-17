@@ -18,14 +18,15 @@ const STORE = "pre-ai-flex", FRESH_FOR = 86400000, FOUND_VERSION = 5;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; } })();
 const cache = new Map(Object.entries(saved.version === FOUND_VERSION ? saved.found ?? {} : {}).filter(([, f]) => Date.now() - f.at < FRESH_FOR));
 const picked = saved.picked ?? {}; // "hackernews": "joined", where a site can show one thing or another
-const hidden = new Set(saved.hidden ?? []); // "github.stars": found, but left off the card
+const hidden = new Set((saved.hidden ?? []).filter((k) => k !== "title")); // "github.stars": found, but left off the card
+let titled = saved.titled === true; // the earned title is off until asked for
 // a random name for this browser, so someone who shares five versions of a card counts once
 const visitor = saved.visitor ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
 const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], titled, picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, format })); } catch {}
 };
 let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "wide";
 
@@ -234,11 +235,10 @@ nameInput.maxLength = NAME_LIMIT;
 // the title this card earned, worn or not
 const rankToggle = $("rank");
 const pressRank = () => {
-  const on = !hidden.has("title");
-  rankToggle.setAttribute("aria-pressed", String(on));
-  rankToggle.title = on ? "Hide title" : "Show title";
+  rankToggle.setAttribute("aria-pressed", String(titled));
+  rankToggle.title = titled ? "Hide title" : "Show title";
 };
-rankToggle.addEventListener("click", () => { if (!hidden.delete("title")) hidden.add("title"); pressRank(); save(); draw(); });
+rankToggle.addEventListener("click", () => { titled = !titled; pressRank(); save(); draw(); });
 pressRank();
 nameInput.addEventListener("input", () => { nameEdited = true; save(); draw(); });
 
@@ -253,7 +253,7 @@ const draw = () => {
   const graph = onCard(gh, "timeline") ? gh.graph : null;
   if (!nameEdited) nameInput.value = all.find((e) => e.name && !hidden.has(e.site.key))?.name ?? "";
   const name = nameInput.value.trim();
-  const title = titleFor(name), titled = !hidden.has("title");
+  const title = titleFor(name);
   rankToggle.disabled = !stats.length;
   rankToggle.textContent = TITLES[rank(stats)];
   hasCard = stats.length > 0 || Boolean(graph);
@@ -286,7 +286,7 @@ for (const s of shapes) s.addEventListener("click", () => { setFormat(s.dataset.
 // the post is in the sharer's voice and ends on a question, so it starts a comparison instead of an ad
 const POSTS = ["Before AI, I had potential. What about you?", "Before AI, I was sort of awesome. What were you?",
   "Before AI, I was kind of a big deal. What were you?", "Before AI, I was legendary. What were you?"];
-const postText = () => (hidden.has("title") || rankToggle.disabled ? "Before AI, some of us used to be really cool" : POSTS[TITLES.indexOf(rankToggle.textContent)]);
+const postText = () => (!titled || rankToggle.disabled ? "Before AI, some of us used to be really cool" : POSTS[TITLES.indexOf(rankToggle.textContent)]);
 
 // The server keeps the card and answers with a short name for it; the same card always gets the same one.
 // If that fails for any reason, the long link says it all by itself.
