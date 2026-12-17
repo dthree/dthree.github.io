@@ -1,7 +1,7 @@
 import { MARKS, TITLES, rank } from "./art.mjs";
 import { bestRank } from "./ranks.mjs";
 import { createCard, fontsReady } from "./canvas.js";
-import { NAME_LIMIT, dress, encode, titleFor } from "./link.mjs";
+import { NAME_LIMIT, decode, dress, encode, titleFor } from "./link.mjs";
 import { SITES, parse, NotFound } from "./sources.js";
 
 // Links always live on the real site, even when this page is a local copy: a link to one's own machine is
@@ -19,6 +19,8 @@ const STORE = "pre-ai-flex", FRESH_FOR = 86400000, FOUND_VERSION = 5;
 const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) ?? {}; } catch { return {}; } })();
 const cache = new Map(Object.entries(saved.version === FOUND_VERSION ? saved.found ?? {} : {}).filter(([, f]) => Date.now() - f.at < FRESH_FOR));
 const picked = saved.picked ?? {}; // "hackernews": "joined", where a site can show one thing or another
+// the short links this browser made: opening one of them brings back the editor instead of the card alone
+const mine = new Set(saved.mine ?? []);
 const hidden = new Set((saved.hidden ?? []).filter((k) => k !== "title")); // "github.stars": found, but left off the card
 let titled = saved.titled === true; // the earned title is off until asked for
 // a random name for this browser, so someone who shares five versions of a card counts once
@@ -27,7 +29,7 @@ const save = () => {
   const typed = Object.fromEntries([...entries].map(([key, e]) => [key, e.input.value]).filter(([, v]) => v));
   const wanted = new Set([...entries.values()].map((e) => e.lookup));
   const found = Object.fromEntries([...cache].filter(([id]) => wanted.has(id)));
-  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], titled, picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, shape: format })); } catch {}
+  try { localStorage.setItem(STORE, JSON.stringify({ version: FOUND_VERSION, visitor, typed, found, hidden: [...hidden], titled, mine: [...mine].slice(-200), picked, more: moreOpen, name: nameEdited ? nameInput.value : null, theme, shape: format })); } catch {}
 };
 let nameEdited = false, cardLine = "", hasCard = false, moreOpen = Boolean(saved.more), theme = "dark", format = "ranked", cardStats = [];
 
@@ -248,6 +250,14 @@ const ghosts = SITES.filter((s) => !s.more).map((s) => dress(s.key, { value: 0 }
 const ghostGraph = { weeks: Array.from({ length: 53 }, () => Array(7).fill(0)) };
 
 const draw = () => {
+  if (viewing) {
+    const { name, stats, graph, theme: look, format: shape, titled: worn } = viewing, title = titleFor(name);
+    setEnabled(false);
+    canvas.dataset.theme = look;
+    canvas.setAttribute("aria-label", `${title.who}${title.rest}. ${stats.map((s) => `${s.year ? s.value : s.value.toLocaleString("en-US")} ${s.title}`).join(". ")}.`);
+    card.render({ stats, title, theme: look, format: shape, titled: worn, ghost: false, graph });
+    return;
+  }
   const all = [...entries.values()], gh = entries.get("github");
   const stats = all.filter((e) => e.stat && onCard(e, "stars"))
     .map((e) => (onCard(e, "medals") ? e.stat : { ...e.stat, medals: null }));
@@ -304,7 +314,7 @@ const shareLink = () => {
   const found = [...entries.values()].filter((e) => e.stat && e.found).map((e) => e.site.key);
   const url = fetch(`${LINKS}/before-ai/save`, { method: "POST", headers: { "Content-Type": "text/plain" }, body: `${card}&_by=${visitor}&_found=${found}`, signal: AbortSignal.timeout(2500) })
     .then((res) => { if (!res.ok) throw new Error(`save answered ${res.status}`); return res.text(); })
-    .then((id) => `${LINKS}/before-ai/${id}`)
+    .then((id) => { mine.add(id); save(); return `${LINKS}/before-ai/${id}`; })
     .catch((error) => {
       console.warn("[before-ai] short link unavailable", error);
       if (short.card === card) short = { card: "", url: null };
@@ -351,8 +361,28 @@ if (matchMedia("(pointer: coarse)").matches && navigator.share) {
   buttons.post.hidden = buttons.copy.hidden = true;
 }
 
+// ── a shared link: someone else's card as it was sent, the form at rest, and one way to make your own ──
+const sent = new URLSearchParams(location.search);
+let viewing = mine.has(sent.get("id")) ? null : decode(sent);
+if (!viewing && location.search) history.replaceState(null, "", location.pathname);
+const form = document.querySelector("form"), yours = $("yours");
+const setViewing = (shown) => {
+  viewing = shown;
+  document.body.classList.toggle("viewing", Boolean(shown));
+  form.inert = Boolean(shown);
+  yours.hidden = !shown;
+};
+yours.addEventListener("click", () => {
+  setViewing(null);
+  history.replaceState(null, "", location.pathname);
+  setTheme(theme);
+  draw();
+  scrollTo({ top: 0, behavior: "smooth" });
+});
+
 setEnabled(false);
 for (const entry of entries.values()) sync(entry);
+setViewing(viewing);
 fontsReady().then(() => {
   setTheme(saved.theme === "light" ? "light" : "dark");
   setFormat(["ranked", "wide", "portrait"].includes(saved.shape) ? saved.shape : "ranked");

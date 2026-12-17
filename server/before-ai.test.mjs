@@ -48,7 +48,9 @@ test('a preview fetcher gets this card as a large image; a person goes to the ge
 
   const visit = await get(`/before-ai/card?${link}`, 'Mozilla/5.0 (Macintosh) AppleWebKit/605.1.15 Safari/605.1.15');
   assert.equal(visit.status, 302);
-  assert.equal(visit.headers.get('location'), 'https://dthree.me/before-ai/');
+  const landed = new URL(visit.headers.get('location'));
+  assert.equal(landed.origin + landed.pathname, 'https://dthree.me/before-ai/');
+  assert.equal(landed.searchParams.get('so'), '18981.14.70.104', 'a person sees the card they were sent');
 });
 
 test('malformed cards are refused and cannot inject markup or an abusive name', async t => {
@@ -102,7 +104,10 @@ test('a saved card gets one short link that previews, redirects people and draws
   assert.match(html, new RegExp(`og:image" content="https://dthree.me/before-ai/${id}\\.png\\?v=\\d+"`));
   const short = Buffer.from(await (await get(`/before-ai/${id}.png`)).arrayBuffer());
   assert.deepEqual(short, Buffer.from(await (await get(`/before-ai/card.png?${link}`)).arrayBuffer()));
-  assert.equal((await get(`/before-ai/${id}`, 'Mozilla/5.0 Safari/605')).headers.get('location'), 'https://dthree.me/before-ai/');
+  const landed = new URL((await get(`/before-ai/${id}`, 'Mozilla/5.0 Safari/605')).headers.get('location'));
+  assert.equal(landed.searchParams.get('id'), id, 'the page can tell whether this browser made it');
+  assert.equal(landed.searchParams.get('n'), 'dthree');
+  assert.equal((await get('/before-ai/AAAAAAAA', 'Mozilla/5.0 Safari/605')).headers.get('location'), 'https://dthree.me/before-ai/');
   assert.equal((await get('/before-ai/AAAAAAAA.png')).status, 404);
   assert.equal((await get('/before-ai/AAAAAAAA')).status, 302);
   assert.equal((await get('/pre-ai-flex/card?gh=5')).status, 200, 'links shared before the move still preview');

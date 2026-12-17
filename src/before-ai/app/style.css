@@ -112,6 +112,10 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .shapes button[data-format-choice="ranked"]::before { content: "%"; display: grid; place-items: center; font: 600 9px/1 Geist, "Helvetica Neue", Arial, sans-serif; }
 .looks .themes button::before { width: 16px; height: 16px; border: 1.5px solid #fff; border-radius: 50%; background: #fff; opacity: 1; }
 .themes button[data-theme-choice="dark"]::before { background: #0f1012; }
+/* someone else's card: the form rests, and one big way in */
+#yours { width: 100%; height: 56px; border-radius: 12px; font-size: 1.0625rem; font-weight: 600; }
+.viewing form { opacity: 0.35; transition: opacity 0.2s; }
+.viewing .actions > :not(#yours, #status) { display: none; }
 .actions .icon { position: relative; width: 44px; padding: 0; display: grid; place-items: center; }
 .icon svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 #status { flex-basis: 100%; min-height: 1.4em; margin: 0.25rem 0 0; font-size: 0.9375rem; color: var(--muted); }
@@ -129,6 +133,8 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   canvas { order: 1; position: sticky; top: 0.5rem; z-index: 1; margin-bottom: 0.75rem; }
   form { order: 2; }
   .actions { order: 3; }
+  .viewing .actions { order: 2; }
+  .viewing form { order: 3; }
   .row { grid-template-columns: 18px 112px minmax(0, 1fr) auto auto 32px; column-gap: 0.5rem; }
   /* the card right above already shows the number; give the space to what was typed */
   .row[data-state="found"] output { display: none; }

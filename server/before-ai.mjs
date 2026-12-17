@@ -77,9 +77,11 @@ export const beforeAi = ({ database, render = renderCard, admit = createAdmissio
     return reply(200, { 'Content-Type': 'image/png', 'Cache-Control': 'public, max-age=31536000, immutable' }, png);
   };
 
-  const page = (request, card, link, src) => {
+  // a person lands on the generator showing this card; the browser that made it gets its editor back
+  const page = (request, card, link, src, id) => {
     const headers = { 'Cache-Control': 'private, no-store', Vary: 'User-Agent' };
-    if (!card || !PREVIEWER.test(request.agent)) return reply(302, { ...headers, Location: GENERATOR });
+    if (!card) return reply(302, { ...headers, Location: GENERATOR });
+    if (!PREVIEWER.test(request.agent)) return reply(302, { ...headers, Location: `${GENERATOR}?${id ? `id=${id}&` : ''}${encode(card)}` });
     const { who, rest } = titleFor(card.name), title = escape(who + rest), url = escape(ADDRESS + link), shown = escape(`${ADDRESS}${src}${src.includes('?') ? '&' : '?'}v=${LOOK}`);
     return reply(200, { ...headers, 'Content-Type': 'text/html; charset=utf-8' }, '<!doctype html><html lang="en"><head><meta charset="utf-8">'
       + `<title>${title}</title><meta name="description" content="${SLOGAN}"><meta name="robots" content="noindex">`
@@ -145,6 +147,6 @@ export const beforeAi = ({ database, render = renderCard, admit = createAdmissio
     const short = /^\/before-ai\/([0-9A-Za-z]{8})(\.png)?$/.exec(path);
     if (!short) return null;
     const text = await store.find(short[1]), card = text === null ? null : readCard(new URLSearchParams(text));
-    return short[2] ? picture(card) : page(request, card, `/before-ai/${short[1]}`, `/before-ai/${short[1]}.png`);
+    return short[2] ? picture(card) : page(request, card, `/before-ai/${short[1]}`, `/before-ai/${short[1]}.png`, short[1]);
   };
 };
