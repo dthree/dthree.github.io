@@ -210,6 +210,17 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
 
 .post hr { border: 0; border-top: 1px solid var(--rule); margin: 2.5rem 0; }
 
+.post .illustration {
+  display: block;
+  width: min(50rem, calc(100vw - 2.5rem));
+  height: auto;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 1.75rem 0;
+  border-radius: 12px;
+}
+
 /* diagrams run wider than the text, never wider than the screen */
 .post .diagram {
   width: min(56rem, calc(100vw - 2.5rem));
