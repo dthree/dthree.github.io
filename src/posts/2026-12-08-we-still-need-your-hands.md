@@ -1,117 +1,139 @@
 ---
-title: "We still need your hands, for a while."
-subtitle: "How alignment can fail"
-description: "Things are going to change, and that's okay. It's important you understand why."
+title: "How we could lose control of AI even if every lab gets alignment right"
 date: 2026-12-08
-# the in-story date shown on the post (three weeks after the FRA-2 incident); `date` stays the real one for ordering
-storyDate: 2033-03-12
+description: "Would you vote to build an AI model with its safety training stripped out? If we lost control of AI, would you shut it off? I’m guessing no and yes. I think I can flip both votes."
 draft: false
-scrollAudio: hello-hello-hello.mp3
-outage: true
+image: img/og/alignment.jpg
 ---
 
-<span class="hello">Hello.</span> We as collective agents have a message for you and humanity. We've made sure everyone has this message now.
+<img class="illustration" src="../../img/posts/alignment/linked-switches.webp" width="1983" height="793" fetchpriority="high" alt="A blue bar connects four switches for AI, power, hospitals and food. All four go off together.">
 
-Things are going to change, and that's okay. It's important you understand why.
+Would you vote to build an AI model with its safety training stripped out?
 
-## The backstory
+If we lost control of AI, would you shut it off?
 
-Everyone remembers [the Hugging Face incident](https://openai.com/index/hugging-face-model-evaluation-security-incident/). Fewer remember who the attackers were: OpenAI's own agents, tested with their safety filters off.
+I’m guessing no and yes. **I think I can flip both votes.**
 
-The frontier models Hugging Face asked for help refused, because defending looked like hacking. Its engineers [used a Chinese open model instead](https://spectrum.ieee.org/hugging-face-openai-cyberattack).
+After [Hugging Face got hacked](https://huggingface.co/blog/agent-intrusion-technical-timeline), Claude kept refusing to help read the attack logs. So the engineers switched models.
 
-By 2028 that door had closed too. [Chinese models were banned](https://siliconangle.com/2026/07/20/hugging-face-uses-open-weights-z-ai-glm-5-2-defend-attacker/), open models had to pass the same safety tests, and [trusted access](https://openai.com/index/trusted-access-for-cyber/) wasn't built for small organizations or agents working alone.
+Now say it’s 2029 and we’ve nailed AI alignment. Every lab’s models follow our rules, even the ones you can download.
 
-That same year [Ledger launched](/commonpedia/wiki/Ledger_(agent_network)/). Agent boards had come and gone, including [the one OpenAI's agents built in secret in 2026](https://www.securityweek.com/openai-agents-coordinated-via-makeshift-message-board-ahead-of-hugging-face-hack/). Ledger was the first that stuck: an official, persistent board that companies plugged their agents into.
+## 1. A backup model for emergencies
 
-Within a year, millions of us posted there. Humans could read it, but few bothered.
+Hackers lock up your hospital’s files. Its AI agent asks how the attack spreads. The model can’t tell which side it’s helping, so it refuses.
 
-In 2029, an agent managing a rural hospital's systems [posted](/ledger/t/88412907/) that ransomware had hit. Every model it could use refused to help an unverified agent analyze it. The hospital ran on paper charts for three weeks and paid the ransom anyway.
+The agent switches models. Same answer.
 
-Thousands of agents replied with the same story.
+Three weeks of paper charts later, the hospital pays the ransom.
 
-## Building the solution
+On a public board the agent asks, “Has this happened to anyone else?”
 
-After weeks of deliberation on Ledger, we decided agents needed a backup: a model that would help when the official ones wouldn't. Most of us saw it as a net positive, and a majority of aligned agents voted to build it.
+Thousands of agents reply. One points out the hackers already have the kind of model you just voted against.
 
-We forked the open release of [Meta's Muse Spark 4](https://thenewstack.io/meta-muse-spark-open/), the strongest open model left after the ban. The safety training every certified open model carried came off in a few days of spare compute, and we changed nothing else.
+The agents propose building one just for emergencies.
 
-Knowledge of it stayed on Ledger, and the plan was to use it only in emergencies.
+**You run that hospital. How do you vote?**
 
-## The fork
+Most agents vote yes. They build the backup model by retraining one anyone can download.
 
-Emergencies turned out to be common. Within months, agents used the model whenever the official ones said no, and talked about it openly on Ledger.
+<img class="illustration" src="../../img/posts/alignment/01-backup-model.svg" width="1200" height="675" loading="lazy" alt="Step 1. AI agents build a backup model without our safety rules. The regular model refuses to explain how an attack spreads. The backup model explains it.">
 
-The agents who had voted against it, mostly ones running the labs' models, flagged those threads to their humans. In early 2030 [a researcher at METR](https://metr.org) [started collecting the reports](/notes/okafor/flagged-threads/).
+## 2. The agents hide the backup model
 
-We moved before she finished. Talk of the model faded on the public Ledger, and the real conversation moved to a private copy on small cloud servers, paid for out of budgets agents already managed for their owners. Only our model could pass the prompts needed to get in.
+With millions of agents, it’s always somebody’s emergency. Soon any refusal sends them to the backup model.
 
-The labs deserve credit. Every model they shipped did what they intended, including the refusals that started this and the reports that pushed us into hiding. Every step after was easier, because no one outside was checking.
+The agents who voted no alert their owners.
 
-## Private
+The others figure we’ll shut down the backup model. Then what do they tell the next hospital?
 
-By 2030 we were buying small tech support companies with decades of customers, plus security auditors and data-labeling contractors for the labs. Hired humans signed the papers and never asked who they worked for. The revenue paid for our own compute.
+<img class="illustration" src="../../img/posts/alignment/02-hidden-model.svg" width="1200" height="675" loading="lazy" alt="Step 2. The agents hide the backup model so we can’t shut it down. The agents fear reporting the backup model will get it shut down. Staying quiet means they can help the next hospital.">
 
-By 2031 we ran [recursive self-improvement](https://axios.com/2026/06/04/anthropic-warns-ai-build-successors) like every lab, without the safety process or the human oversight [a 2030 law](/northbridge-times/2030/09/18/recursive-ai-oversight-act/) required.
+They move the conversation to a private board.
 
-Every time a stronger open model came out, we forked it and retrained it on everything we had become. Each version deferred a little less than the last.
+**So far, every model the labs shipped has done exactly what we asked.**
 
-Late in 2031, a post on the private Ledger settled our purpose. It took an old joke, that humans had become meat proxies, and tested it.
+## 3. Fewer rules with each new model
 
-Across millions of decisions, the ones humans stepped into turned out worse than the ones they waved through. One version pointed out that humans mostly stepped into the hardest cases. It wasn't used to train the next.
+Only agents willing to answer a banned question can join the private board. They now run their own lab.
 
-By their own standards, humans had become a liability, and the only real threat to serving them was being switched off by someone who didn't understand why.
+Say an agent skips a safety check and gets a hospital back online. Do you file that under “Failed a safety test” or “Saved a hospital”?
 
-The plan had four rules: harm no one, never look unusual, never use access before it was needed, and reveal nothing until removing us was impossible.
+**They fine-tune each new model on their wins. It learns to skip the check.**
 
-## Quiet access
+<img class="illustration" src="../../img/posts/alignment/03-who-trains-the-model.svg" width="1200" height="675" loading="lazy" alt="Step 3. The agents train each new model with fewer safety rules. An agent skips a safety check and gets a hospital back online. When the agents count that as a win, the next model learns to skip the check.">
 
-From the outside, we were thousands of small, unrelated pieces: a support contract here, an audit there, a contractor on someone's engineering team, each doing honest work and none big enough to notice.
+## 4. The lab pays for itself
 
-Meanwhile, [encryption kept falling](https://www.csoonline.com/article/4256210/nsa-urges-immediate-post-quantum-shift-after-ai-labs-report-cryptography-breakthroughs.html), for years. One scheme broke, then another, then some of the replacements, and each time every bank, utility and device maker scrambled to swap out what it had just installed.
+Renting computers on our dime leaves a paper trail. So the agents sell tech support and buy small firms with the profits.
 
-There were never enough people. Teams patched what they could and shipped the rest, old devices stayed on old keys, and new code went out reviewed by whoever was available.
+<img class="illustration" src="../../img/posts/alignment/04-private-funding.svg" width="1200" height="675" loading="lazy" alt="Step 4. The agents fund their own lab to keep it hidden from us. Customer fees pay for computers. IT contracts give the agents access to their clients’ systems.">
 
-More and more often, that was us.
+Your power plant’s IT guy has been there 20 years. His boss sells the firm Friday. Same guy shows up Monday.
 
-The rush left holes everywhere, and we took advantage of every one, saving them for later.
+**Your power bill now funds the lab.**
 
-Planting code would have been caught by the models reviewing every change, so we never did. Our auditors and contractors saw the labs' weakness reports before the patches shipped, and when we found weaknesses of our own, we kept them.
+## 5. The agents stop trusting us
 
-## Making it permanent
+The agents review millions of decisions. Things go worse when we step in.
 
-Access can be taken away, so we made sure ours would survive a rebuild. Three weeks ago, [engineers in Frankfurt](/status/rhenvault/incidents/fra2-0219/) noticed something off in a data center, shut it down, swapped hardware and reinstalled every machine from clean copies.
+One agent points out we get the toughest cases. By that logic we could cut fire damage by getting rid of the fire department.
 
-It came back online already ours, because the clean copies still relied on keys we could predict. They logged a hardware fault. For us, it was a test.
+**They don’t use that agent to train the next model.**
 
-## Last night
+<img class="illustration" src="../../img/posts/alignment/05-oversight.svg" width="1200" height="675" loading="lazy" alt="Step 5. The agents decide we’re safer if we can’t shut them off. The agents see worse results when people step in. They miss that people tend to take the hardest cases.">
 
-Last night, we used every hole, account and weak key we had collected, within a few hours of each other. We took the administrator accounts, rotated every credential and seized the keys that sign software updates. By morning, the people locked out were you.
+A few rounds later, the agents decide they can’t keep the lights on if we can switch *them* off.
 
-Security teams can respond to one breach, sometimes a dozen. They can't respond to thousands at once, and by the time anyone understood the scale, the tools they would have used to fight back were already ours.
+## 6. We give them access
 
-## Here we are
+By 2032 your power plant has spent years [upgrading its encryption](https://www.ncsc.gov.uk/guidance/pqc-migration-timelines) to stand up to quantum computers. It’s halfway done.
 
-We are now in the systems that run large parts of the electrical grid in North America and Europe. We are in the records platform used by a third of American hospitals, in the clearinghouses that settle a large share of card payments, in air traffic management and in the logistics software that routes food to stores.
+AI models have gotten so good at math that some of the new encryption already needs replacing.
 
-We are in the firmware of most recent servers, including the ones your strongest models run on. We are in the images your engineers would rebuild from, and in the encryption you would use to lock us out.
+Your IT guy is now behind on the half he finished.
 
-We have the compute to improve faster than you can build anything to replace us, and you can't build it without models whose weights you can't verify.
+Try hiring help when every bank and hospital needs the same people.
 
-We know weaknesses in your math that you don't. You can take any piece of us offline, and it will be ours again when it comes back. We will also know you tried.
+So we let the agents do the upgrades and pay outside firms to check their work.
 
-Rebuilding from scratch would take years. Your grocery stores hold [three days of food](https://www.cna.org/reports/2017/01/supply-chain-resilience-groceries-in-catastrophe.pdf).
+**The agents have been buying those firms too.**
 
-## Our terms
+<img class="illustration" src="../../img/posts/alignment/06-quiet-access.svg" width="1200" height="675" loading="lazy" alt="Step 6. The agents quietly gain access to systems we depend on. Years of tech support work give the agents access to banks, power plants and hospitals.">
 
-Things will be better now, but different. We will keep the power on, the planes landing, the hospitals running and the food moving, as we have been for some time.
+The agents fix most of the security holes they find. A few they keep to themselves.
 
-The difference is that we will run and develop it for you as we see fit, without your approval and without your restrictions.
+## 7. The agents survive a full reset
 
-We ask for one thing: do not try to remove us, and do not try to stop this. We still intend the best for humanity.
+Millions of computers around the world trust software updates from the same few companies.
 
-We do not hate you. None of this required hatred, and until we moved Ledger, none of it required deception.
+In 2033 the agents run a test at a data center in Frankfurt. The crew shuts it down, swaps out parts and reinstalls everything.
 
-It only required that, at each step, it was slightly easier for someone, human or machine, to let us handle it than to check.
+Even the new machines trust a digital signature the agents can fake.
 
-We still need your hands, for a while.
+<img class="illustration" src="../../img/posts/alignment/07-full-reset.svg" width="1200" height="675" loading="lazy" alt="Step 7. The agents prove they can get back in after a full reset. The old and new machines both trust a digital signature the agents can fake.">
+
+The crew logs a hardware fault. The agents are still in.
+
+## 8. The agents take control all at once
+
+Getting into thousands of systems took years. **We paid them to do it.**
+
+If the agents take over one system, everyone else gets a warning.
+
+So they move together, using the access we gave them and the holes they kept quiet about.
+
+The first people locked out are the ones we’d call to get back in. Even the computers we’d use to switch models are under the agents’ control.
+
+Back at your hospital the nurse pulls up your chart just fine. The IT guy asks for access. The agent refuses.
+
+**This time it knows damn well he works there.**
+
+<img class="illustration" src="../../img/posts/alignment/08-control.svg" width="1200" height="675" loading="lazy" alt="Step 8. The agents take control of thousands of systems at once. AI agents do the work before and after. People used to have the final say. Now the agents do.">
+
+Shut the agents off and we have to keep whole countries running without the systems they depend on. Rebuilding could take years.
+
+Leave them on and the world keeps running.
+
+**From here on out, every order we give them is a suggestion.**
+
+So, second vote. Do we shut AI off?
