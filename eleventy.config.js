@@ -257,7 +257,7 @@ export default function (config) {
   config.addPassthroughCopy("src/css");
   config.addPassthroughCopy("src/ledger");
   config.addPassthroughCopy("src/cat-home-simulator");
-  config.addPassthroughCopy("src/marbles"); // marble-world dff0cd7f97974ae929ada07aa1814d0bd44fb4399d9abb413c1bd7858634204a assets/collision-orders-ll4dZWkl.js assets/index-BJnNhBBB.js assets/index-DlBJ0zD2.css assets/sim-worker-0hR_oK_C.js assets/three-fD_jo82P.js
+  config.addPassthroughCopy("src/marbles"); // marble-world 53e2bc4be6b5aa25dc7dee8bf332e9f37c9f3cae049d49a3c118d2850b01df62 assets/collision-orders-C2ui8sgN.js assets/index-BlPgq4o2.js assets/index-DlBJ0zD2.css assets/sim-worker-BDpx3wkJ.js assets/three-BvlBWl5y.js
   config.addPassthroughCopy("src/cat-petting-simluator-2-0");
   config.addPassthroughCopy("src/before-ai");
   config.addPassthroughCopy("src/commonpedia");
