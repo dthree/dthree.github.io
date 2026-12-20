@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ecf1f3" />
     <meta name="description" content="Build a marble run in a world that never stops. Catch, split and launch a stream of steel marbles." />
-    <link rel="icon" href="./marble.svg" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="./marble.svg" />
     <title>Marble Run</title>
     <style>
       * { box-sizing: border-box }
@@ -14,12 +14,13 @@
       #scene { display: block; touch-action: none; outline: none }
       #ui { pointer-events: none }
       #boot, #problem { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 28em; font-weight: 600; line-height: 1.5 }
-      #boot img { display: block; margin: auto auto 12px }
+      #boot { font-size: 22px; font-weight: 760; line-height: 1.2; letter-spacing: -.055em }
+      #boot img { display: block; margin: auto auto 9px }
       #problem { border-radius: 18px; background: white; padding: 24px }
       #problem a { display: block; margin-top: 12px; color: inherit }
       #saving { position: fixed; top: 20%; left: 50%; transform: translateX(-50%); border-radius: 8px; background: #292f37; color: #fff; font: 500 14px system-ui; padding: 10px 14px; pointer-events: none }
     </style>
-    <script type="module" crossorigin src="./assets/index-CK6esRd_.js"></script>
+    <script type="module" crossorigin src="./assets/index-CMbPkMoi.js"></script>
   </head>
   <body>
     <canvas id="scene" aria-label="Marble run. In Select, drag a box. Alt-drag to orbit, Space-drag to pan, scroll to zoom. Press F to fit or ? for shortcuts." tabindex="0"></canvas>
