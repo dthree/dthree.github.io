@@ -257,7 +257,7 @@ export default function (config) {
   config.addPassthroughCopy("src/css");
   config.addPassthroughCopy("src/ledger");
   config.addPassthroughCopy("src/cat-home-simulator");
-  config.addPassthroughCopy("src/marbles"); // marble-world b77ee1d48ec49c4036d039c83fcd504da1c9a3ad359c3ddd7a2fc5ccb02fae2f assets/collision-orders-C2ui8sgN.js assets/explorer-BzSfjK_b.js assets/explorer-CkUzP0PU.css assets/index-C-Ws4Hhz.js assets/main-BfEkTw7P.css assets/main-Cv9JhwEP.js assets/scene-file-worker-CwFvaxZb.js assets/sim-worker-BGXacwqu.js assets/test-run-CI7HRAte.css assets/test-run-DlDP2Bap.js assets/three-DcxitSfb.js assets/ui-elements-DTCak2Cg.js
+  config.addPassthroughCopy("src/marbles"); // marble-world d3b787896bdf40b87533edf5b56c3fa2c94a38d7c362d808e3ebf5f8f41d4b32 assets/collision-orders-C2ui8sgN.js assets/explorer-BzSfjK_b.js assets/explorer-CkUzP0PU.css assets/index-aRL2AvO5.js assets/main-BTU3vozd.js assets/main-z6UAfR8h.css assets/scene-file-worker-CwFvaxZb.js assets/sim-worker-BGXacwqu.js assets/test-run-Bz3ehhrK.js assets/test-run-CI7HRAte.css assets/three-DcxitSfb.js assets/ui-elements-DTCak2Cg.js
   config.addPassthroughCopy("src/cat-petting-simluator-2-0");
   config.addPassthroughCopy("src/before-ai");
   config.addPassthroughCopy("src/commonpedia");
