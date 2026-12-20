@@ -113,6 +113,11 @@ footer.site::before { content: ""; position: absolute; top: 0; left: 1.25rem; ri
 .post-list .title { display: block; font-size: 1.45rem; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; transition: color 0.15s; }
 .post-list .excerpt { display: block; margin-top: 0.45rem; color: var(--muted); font-size: 1rem; }
 .post-list a:hover .title { color: var(--accent); }
+.post-list .toy-with-demo { position: relative; padding-bottom: 1.5rem; }
+.post-list .toy-with-demo > a { padding-bottom: 0; }
+.post-list .toy-with-demo > a::after { content: ""; position: absolute; inset: 0; }
+.post-list .toy-with-demo .excerpt a { position: relative; display: inline; padding: 0.25em 0; border: 0; color: inherit; text-decoration: underline; }
+.post-list .toy-with-demo .excerpt a:hover { color: var(--accent); }
 
 /* about */
 
