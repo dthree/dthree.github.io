@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a1230" />
+    <title>Help decorate the Christmas tree</title>
+    <meta name="description" content="One Christmas tree for everyone, and it never ends. Hang an ornament every five minutes." />
+    <link rel="canonical" href="https://dthree.me/christmas-tree/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://dthree.me/christmas-tree/" />
+    <meta property="og:title" content="Help decorate the Christmas tree" />
+    <meta property="og:description" content="One Christmas tree for everyone, and it never ends. Hang an ornament every five minutes." />
+    <meta property="og:image" content="https://dthree.me/christmas-tree/card-fa9b06973d.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A lit Christmas tree covered in odd ornaments under a night sky." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="./favicon-0592d87442.svg" />
+    <link rel="preload" href="./caprasimo-b1969861df.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./tree-7939c934e0.css" />
+  </head>
+  <body>
+    <canvas id="tree" tabindex="0" aria-label="A Christmas tree that goes down forever. Scroll or drag to move, pinch to zoom, click an ornament to play it."></canvas>
+    <h1 id="title">Help decorate the Christmas tree</h1>
+    <div id="peers" aria-hidden="true"></div>
+    <div id="zone" aria-live="polite"></div>
+    <div id="card" hidden><b></b><p></p><div><small></small><button type="button">Copy link</button></div></div>
+    <div id="news" aria-live="polite"></div>
+    <nav id="top">
+      <span id="here" hidden></span>
+      <button id="me" type="button" aria-label="Get a new name" hidden></button>
+      <button id="sound" type="button" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5m0-5l-5 5"/></svg></button>
+    </nav>
+    <aside id="map" aria-label="Map of the tree"><canvas></canvas><output></output></aside>
+    <footer id="bar">
+      <button id="mine" type="button" hidden></button>
+      <button id="add" type="button"><i></i><span>Add an ornament</span></button>
+      <div id="zoom"><button type="button" data-by="0.6" aria-label="Zoom out">−</button><button type="button" data-by="1.66" aria-label="Zoom in">+</button></div>
+    </footer>
+    <div id="carry" hidden>
+      <button type="button" data-do="smaller" aria-label="Smaller">−</button><button type="button" data-do="bigger" aria-label="Bigger">+</button>
+      <button type="button" data-do="flip" aria-label="Flip"><svg viewBox="0 0 24 24"><path d="M12 4v16M9 8l-5 8h5zM15 8l5 8h-5z"/></svg></button>
+      <button type="button" data-do="hang" class="go">Hang it</button>
+      <button type="button" data-do="back">Put back</button>
+    </div>
+    <section id="box" hidden aria-label="Ornament box">
+      <header><input type="search" placeholder="Search ornaments" aria-label="Search ornaments" autocomplete="off" spellcheck="false" /><button type="button" id="any">Surprise me</button><button type="button" id="shut" aria-label="Close">×</button></header>
+      <div id="packs" role="tablist"></div>
+      <div id="shelf"></div>
+      <p id="about"><b></b> <span></span></p>
+    </section>
+    <p id="trouble" hidden></p>
+    <script type="module" src="./tree-04ffa97569.js"></script>
+  </body>
+</html>
